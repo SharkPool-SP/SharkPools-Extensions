@@ -4,7 +4,7 @@
 // By: SharkPool
 // License: MIT AND LGPL-3.0
 
-// Version V.3.5.25
+// Version V.3.5.26
 // Thanks to HOME for the song "Resonance" being used as the default audio url
 
 (function (Scratch) {
@@ -104,90 +104,13 @@
     return true;
   };
 
-  let deltaTime = 0,
-    prevFrameTime = 0;
+  let deltaTime = 0
+  let prevFrameTime = 0;
   let soundBank = Object.create(null);
   let settings = { flagCtrl: true, canSave: false };
 
   class SPtuneShark3 {
     constructor() {
-      /* Deprecation Marker */
-      this.loadStorage = function (storage) {
-        if (storage === undefined) return;
-        settings = storage.settings;
-        const tempBank = structuredClone(storage.bank);
-        const sounds = Object.values(tempBank);
-
-        const getTargetName = (name) => {
-          return runtime.targets.find((t) => t.getName().replaceAll("/", "") === name);
-        };
-        const loadEndHandler = (index) => {
-          if (index >= sounds.length - 1) soundBank = tempBank;
-        };
-
-        for (let i = 0; i < sounds.length; i++) {
-          const sound = sounds[i];
-          sound.loaded = false;
-          if (sound.isVanilla) {
-            const info = sound.src
-              .substring(1, sound.src.lastIndexOf("."))
-              .split("/");
-            let target =
-              info[0] === "Stage"
-                ? runtime.getTargetForStage()
-                : getTargetName(info[0]);
-            if (target === undefined) {
-              alert(
-                Scratch.translate(
-                  `Tune Shark 3 -- Failed to load ${info[1]} from ${info[0]}`
-                )
-              );
-              continue;
-            }
-
-            const scratchSound = target.sprite.sounds.find((i) => i.name.replaceAll("/", "") === info[1]);
-            if (scratchSound === undefined) {
-              alert(
-                Scratch.translate(
-                  `Tune Shark 3 -- Failed to load ${info[1]} from ${info[0]}`
-                )
-              );
-              continue;
-            }
-            const buffer =
-              target.sprite.soundBank.soundPlayers[scratchSound.soundId].buffer;
-            const engine = new Pizzicato.Sound({
-              source: "buffer",
-              options: { buffer, attack: 0 },
-            });
-
-            engine.sourceNode = engine.getSourceNode();
-            sound.context = engine;
-            sound.loaded = true;
-            loadEndHandler(i);
-          } else {
-            const engine = new Pizzicato.Sound(
-              {
-                source: "file",
-                options: { path: sound.src, attack: 0 },
-              },
-              () => {
-                engine.sourceNode = engine.getSourceNode();
-                sound.context = engine;
-                sound.loaded = true;
-                loadEndHandler(i);
-              }
-            );
-          }
-        }
-      };
-      if (!Scratch.extensions.isPenguinMod) {
-        runtime.on("PROJECT_LOADED", () =>
-          this.loadStorage(runtime.extensionStorage["SPtuneShark3"])
-        );
-      }
-      /* Marker End */
-
       runtime.on("PROJECT_START", () => {
         if (settings.flagCtrl) this.ctrlSounds({ CONTROL: "stop" });
       });
@@ -259,7 +182,7 @@
             arguments: {
               URL: {
                 type: Scratch.ArgumentType.STRING,
-                defaultValue: "https://sharkpools-extensions.vercel.app/extension-utils/TS/Resonance-Home.mp3",
+                defaultValue: "https://cdn.jsdelivr.net/gh/SharkPool-SP/sharkpools-extensions/extension-utils/TS/Resonance-Home.mp3",
               },
               NAME: {
                 type: Scratch.ArgumentType.STRING,
@@ -1926,32 +1849,8 @@
     }
 
     /* Deprecation Marker */
-    // PenguinMod Storage
-    serialize() {
-      if (settings.canSave) {
-        const convertedBank = JSON.parse(JSON.stringify(soundBank));
-        Object.values(convertedBank).forEach(item => delete item.context);
-        return { SPtuneShark3: { bank: convertedBank, settings } };
-      }
-      return {};
-    }
-    deserialize(data) {
-      this.loadStorage(data.SPtuneShark3);
-    }
-    save2Project(args) {
-      settings.canSave = args.SAVE === "save";
-      if (!Scratch.extensions.isPenguinMod) {
-        if (settings.canSave) {
-          const convertedBank = JSON.parse(JSON.stringify(soundBank));
-          Object.values(convertedBank).forEach(item => delete item.context);
-          runtime.extensionStorage["SPtuneShark3"] = {
-            bank: convertedBank,
-            settings,
-          };
-        } else {
-          runtime.extensionStorage["SPtuneShark3"] = undefined;
-        }
-      }
+    save2Project() {
+      console.warn("Tune Shark V3 no-op");
     }
     async convertSound(args, util) {
       const sound = soundBank[args.NAME1];
