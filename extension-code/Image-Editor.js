@@ -4,7 +4,7 @@
 // By: SharkPool
 // License: MIT
 
-// Version V.1.2.01
+// Version V.1.2.02
 
 (function (Scratch) {
   "use strict";
@@ -326,8 +326,9 @@
       if (image.pixels) image.pixels = this._imgToPixels(image);
     }
 
-    _textureHelper(url, callback) {
+    async _textureHelper(url, callback) {
       if (!url || !(url.startsWith("http") || url.startsWith("data:image/"))) return;
+      if (!(await Scratch.canFetch(url))) return;
 
       return new Promise((resolve) => {
         const texture = new Image();

@@ -1,10 +1,10 @@
 // Name: Camera Sensing+
 // ID: CameraSensingPlusSP
-// Description: Expansion of the Video Sensing Blocks
+// Description: Expansion of the Video Sensing Blocks.
 // By: SharkPool
 // License: MIT
 
-// Version V.2.0.01
+// Version V.2.0.02
 
 (function(Scratch) {
   "use strict";
@@ -17,24 +17,16 @@
   const videoSensingURI =
 "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCAxMCkiIHN0cm9rZT0iIzAwMCIgZmlsbD0ibm9uZSIgc3Ryb2tlLW9wYWNpdHk9Ii4xNSI+PGNpcmNsZSBmaWxsPSIjRkZGIiBvcGFjaXR5PSIuMjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgY3g9IjMyIiBjeT0iMTYiIHI9IjQuNSIvPjxjaXJjbGUgZmlsbD0iI0ZGRiIgb3BhY2l0eT0iLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgY3g9IjMyIiBjeT0iMTIiIHI9IjQuNSIvPjxjaXJjbGUgZmlsbD0iI0ZGRiIgb3BhY2l0eT0iLjc1IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGN4PSIzMiIgY3k9IjgiIHI9IjQuNSIvPjxjaXJjbGUgZmlsbD0iI0ZGRiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBjeD0iMzIiIGN5PSI0IiByPSI0LjUiLz48cGF0aCBkPSJtMjIuNjcyIDQuNDItNi4xNzIgNFY2LjFjMC0yLjAxLTEuNTYzLTMuNi0zLjUtMy42SDQuMUMyLjA3NiAyLjUuNSA0LjA3Ni41IDYuMVYxNGMwIDEuOTI3IDEuNTg0IDMuNTEyIDMuNiAzLjZIMTNjMS45MDIgMCAzLjUtMS42NTMgMy41LTMuNnYtMi4yODNsNi4yNTcgMy43NTQuMDk3LjA3NWMuMDIuMDIuMDk4LjA1NC4xNDYuMDU0LjI2NyAwIC41LS4yMTcuNS0uNVY0LjhjMCAuMDM3LS4wNTYtLjA5NC0uMTI5LS4yNDMtLjE0NS0uMjQyLS40My0uMjk5LS43LS4xMzdaIiBmaWxsPSIjNEQ0RDREIi8+PC9nPjwvc3ZnPg==";
 
+  const Cast = Scratch.Cast;
   const vm = Scratch.vm;
   const runtime = vm.runtime;
 
-  if (!Scratch.vm.extensionManager.isExtensionLoaded("videoSensing")) runtime.extensionManager.loadExtensionIdSync("videoSensing");
-
-  /* Deprecation Marker */
-  function hexToRgb(hex) {
-    return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+  if (!Scratch.vm.extensionManager.isExtensionLoaded("videoSensing")) {
+    runtime.extensionManager.loadExtensionIdSync("videoSensing");
   }
-  /* Marker End */
 
   const canvasElement = document.createElement("canvas");
-  let canUse = false;
-  function hasFrontOrBackCamera() {
-    const user = navigator.userAgent;
-    canUse = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(user);
-  }
-  hasFrontOrBackCamera();
+  const canUse = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
 
   /* Deprecation Marker */
   let legacyMode = true;
@@ -50,7 +42,6 @@
       this.cutoutDir = 90;
       this.softness = 10;
     }
-  
     getInfo() {
       return {
         id: "CameraSensingPlusSP",
@@ -59,10 +50,7 @@
         menuIconURI,
         blockIconURI,
         blocks: [
-          {
-            blockType: Scratch.BlockType.XML,
-            xml: "<sep gap=\"-10\"/><label text=\"Video Sensing Compatible\"/><sep gap=\"-12\"/><sep gap=\"12\"/>",
-          },
+          { blockType: Scratch.BlockType.LABEL, text: "Video Sensing Compatible" },
           {
             opcode: "vidStatus",
             blockType: Scratch.BlockType.BOOLEAN,
@@ -89,11 +77,8 @@
             text: "video frame data.URI",
             disableMonitor: true
           },
-          { blockType: Scratch.BlockType.LABEL, text: "Non-Compatible:" },
-          {
-            blockType: Scratch.BlockType.XML,
-            xml: "<sep gap=\"-10\"/><label text=\"Camera Feed\"/><sep gap=\"-12\"/><sep gap=\"12\"/>",
-          },
+          { blockType: Scratch.BlockType.LABEL, text: "Non-Compatible" },
+          { blockType: Scratch.BlockType.LABEL, text: "Camera Feed" },
           {
             opcode: "turnOnCamera",
             blockType: Scratch.BlockType.COMMAND,
@@ -310,53 +295,66 @@
     /* Marker End */
 
     getTargets() {
-      const spriteNames = [{ text: "myself", value: "_myself_" }, { text: "Stage", value: "_stage_" }];
+      const spriteNames = [
+        { text: "myself", value: "_myself_" },
+        { text: "Stage", value: "_stage_" }
+      ];
+
       const targets = runtime.targets;
       for (let i = 1; i < targets.length; i++) {
         const target = targets[i];
         if (target.isOriginal) spriteNames.push({ text: target.getName(), value: target.getName() });
       }
+
       return spriteNames.length > 0 ? spriteNames : [""];
     }
 
-    printCapture() {
+    getWebcamFrame() {
       if (this.videoElement) {
-        canvasElement.width = Math.abs(Scratch.Cast.toNumber(this.camSize[0]));
-        canvasElement.height = Math.abs(Scratch.Cast.toNumber(this.camSize[1]));
-        const context = canvasElement.getContext("2d");
+        canvasElement.width = Math.abs(Cast.toNumber(this.camSize[0]));
+        canvasElement.height = Math.abs(Cast.toNumber(this.camSize[1]));
+
+        const ctx = canvasElement.getContext("2d");
         if (this.camSize[0] < 0) {
-          context.translate(canvasElement.width, 0);
-          context.scale(-1, 1);
+          ctx.translate(canvasElement.width, 0);
+          ctx.scale(-1, 1);
         }
         if (this.camSize[1] < 0) {
-          context.translate(0, canvasElement.height);
-          context.scale(1, -1);
+          ctx.translate(0, canvasElement.height);
+          ctx.scale(1, -1);
         }
-        context.drawImage(this.videoElement, 0, 0, canvasElement.width, canvasElement.height);
+
+        ctx.drawImage(this.videoElement, 0, 0, canvasElement.width, canvasElement.height);
         return canvasElement.toDataURL("image/png");
       }
+
       return "";
     }
 
     // Compatible Blocks
-    vidStatus() { return runtime.ioDevices.video.videoReady }
+    vidStatus() {
+      return runtime.ioDevices.video.videoReady;
+    }
 
     videoTarget(args, util) {
       let target = args.TARGET === "_myself_" ? util.target : runtime.getSpriteTargetByName(args.TARGET);
       if (!target && args.TARGET !== "_stage_") return;
-      if (OGvideoID === -1) OGvideoID = vm.runtime.ioDevices.video._drawable;
+      if (OGvideoID === -1) OGvideoID = runtime.ioDevices.video._drawable;
+
+      const toggle = args.ON_OFF === "on";
       if (args.TARGET === "_stage_") {
         const vidLayer = vm.renderer._allDrawables[OGvideoID];
-        if (vidLayer) vidLayer.updateVisible(args.ON_OFF === "on");
+        if (vidLayer) vidLayer.updateVisible(toggle);
       } else {
         const drawable = vm.renderer._allDrawables[target.drawableID];
         if (drawable.ogSkin === undefined) drawable.ogSkin = drawable._skin._id;
 
-        if (args.ON_OFF === "on") drawable._skin = vm.renderer._allSkins[runtime.ioDevices.video._skinId];
+        if (toggle) drawable._skin = vm.renderer._allSkins[runtime.ioDevices.video._skinId];
         else {
           drawable._skin = vm.renderer._allSkins[drawable.ogSkin];
           target.updateAllDrawableProperties();
-          // to avoid stretching issues
+
+          // Fix scaling mismatches
           const oldScale = target.size;
           target.setSize(-1);
           target.setSize(oldScale);
@@ -367,11 +365,13 @@
     captureVideo() {
       const imageData = runtime.ioDevices.video.getFrame({});
       if (imageData === null) return "";
+
       const canvas = document.createElement("canvas");
       const context = canvas.getContext("2d");
       canvas.width = imageData.width;
       canvas.height = imageData.height;
       context.putImageData(imageData, 0, 0);
+
       return canvas.toDataURL();
     }
 
@@ -388,10 +388,11 @@
             } else {
               this.mediaStream = await navigator.mediaDevices.getUserMedia({ video: true });
             }
+
             this.videoElement = document.createElement("video");
             this.videoElement.srcObject = this.mediaStream;
             this.videoElement.play();
-            runtime.startHats("CameraSensingPlusSP_whenCamera", { ON_OFF : "on" });
+            runtime.startHats("CameraSensingPlusSP_whenCamera", { ON_OFF: "on" });
           } catch (error) {
             console.error("Error accessing the camera:", error);
           }
@@ -402,24 +403,25 @@
           this.videoElement.remove();
           this.videoElement = null;
           this.mediaStream = null;
-          runtime.startHats("CameraSensingPlusSP_whenCamera", { ON_OFF : "off" });
+          runtime.startHats("CameraSensingPlusSP_whenCamera", { ON_OFF: "off" });
         }
       }
     }
 
     async useCam(args) {
       if (canUse) {
-        // Camera Reset
-        await this.turnOnCamera({ ON_OFF : "off" });
         this.camStyle = args.TYPE;
-        await this.turnOnCamera({ ON_OFF : "on" });
-      } else { console.warn("Process Denied, Camera has no Front/Back") }
+        await this.turnOnCamera({ ON_OFF: "off" });
+        await this.turnOnCamera({ ON_OFF: "on" });
+      } else {
+        console.warn("Camera access denied.");
+      }
     }
 
     setResolution(args) {
       this.camSize = [
-        Scratch.Cast.toNumber(args.WIDTH),
-        Scratch.Cast.toNumber(args.HEIGHT)
+        Cast.toNumber(args.WIDTH),
+        Cast.toNumber(args.HEIGHT)
       ];
     }
 
@@ -427,122 +429,46 @@
       if (!this.videoElement || !this.mediaStream) return "camera is not on";
       return this.videoElement[args.W_H === "width" ? "videoWidth" : "videoHeight"];
     }
-    currentRes(args) { return this.camSize[args.W_H === "width" ? 0 : 1] }
 
-    camStatus() { return Scratch.Cast.toBoolean(this.videoElement || this.mediaStream) }
+    currentRes(args) {
+      return this.camSize[args.W_H === "width" ? 0 : 1];
+    }
 
-    hasBack() { return canUse }
+    camStatus() {
+      return Cast.toBoolean(this.videoElement || this.mediaStream);
+    }
+
+    hasBack() {
+      return canUse;
+    }
 
     captureWebcamFootage() {
-      if (this.videoElement) return this.printCapture();
+      if (this.videoElement) return this.getWebcamFrame();
       else return "Camera is Off";
     }
 
     /* Deprecation Marker */
     // Legacy Blocks
-    setCutout(args) {
-      this.cutSize = [
-        Scratch.Cast.toNumber(args.X),
-        Scratch.Cast.toNumber(args.Y)
-      ];
-    }
+    setCutout(e){this.cutSize=[Cast.toNumber(e.X),Cast.toNumber(e.Y)]}
+    changeCutout(e){this.cutSize=[this.cutSize[0]+Cast.toNumber(e.X),this.cutSize[1]+Cast.toNumber(e.Y)]}
+    currentCut(e){return this.cutSize["x"===e.POS?0:1]}
 
-    changeCutout(args) {
-      this.cutSize = [
-        this.cutSize[0] + Scratch.Cast.toNumber(args.X),
-        this.cutSize[1] + Scratch.Cast.toNumber(args.Y)
-      ];
-    }
+    setScale(e){this.scale=Cast.toNumber(e.SIZE)}
+    changeScale(e){this.scale=this.scale+Cast.toNumber(e.SIZE)}
 
-    currentCut(args) { return this.cutSize[args.POS === "x" ? 0 : 1] }
+    setDirection(e){this.cutoutDir=Cast.toNumber(e.ANGLE)}
+    changeDirection(e){let t=this.cutoutDir+Cast.toNumber(e.ANGLE);t>180&&(t=-180+Cast.toNumber(e.ANGLE)),t<-180&&(t=180+Cast.toNumber(e.ANGLE)),this.cutoutDir=t}
 
-    setScale(args) { this.scale = Scratch.Cast.toNumber(args.SIZE) }
+    currentScale(){return this.scale}
+    currentDir(){return this.cutoutDir}
 
-    changeScale(args) { this.scale = this.scale + Scratch.Cast.toNumber(args.SIZE) }
+    setSoftness(e){this.softness=Cast.toNumber(e.AMT)}
 
-    setDirection(args) { this.cutoutDir = Scratch.Cast.toNumber(args.ANGLE) }
+    deleteColor(e){return this.replaceColor({...e,override:!0})}
 
-    changeDirection(args) {
-      let direction = this.cutoutDir + Scratch.Cast.toNumber(args.ANGLE);
-      if (direction > 180) direction = -180 + Scratch.Cast.toNumber(args.ANGLE);
-      if (direction < -180) direction = 180 + Scratch.Cast.toNumber(args.ANGLE);
-      this.cutoutDir = direction;
-    }
-
-    currentScale() { return this.scale }
-
-    currentDir() { return this.cutoutDir }
-
-    setSoftness(args) { this.softness = Scratch.Cast.toNumber(args.AMT) }
-
-    deleteColor(args) { return this.replaceColor({ ...args, override: true }) }
-
-    replaceColor(args) {
-      const colRemove = hexToRgb(args.COLOR);
-      const colReplace = hexToRgb(args.REPLACE_COLOR || args.COLOR);
-      const canvasElement = document.createElement("canvas");
-      const context = canvasElement.getContext("2d");
-      const imageElement = new Image();
-      const softness = this.softness;
-      return new Promise(resolve => {
-        imageElement.onload = () => {
-          canvasElement.width = imageElement.width;
-          canvasElement.height = imageElement.height;
-          context.drawImage(imageElement, 0, 0);
-          const imageData = context.getImageData(0, 0, canvasElement.width, canvasElement.height);
-          const data = imageData.data;
-
-          for (let i = 0; i < data.length; i += 4) {
-            const r = data[i];
-            const g = data[i + 1];
-            const b = data[i + 2];
-            if (
-              r >= colRemove[0] - softness && r <= colRemove[0] + softness &&
-              g >= colRemove[1] - softness && g <= colRemove[1] + softness &&
-              b >= colRemove[2] - softness && b <= colRemove[2] + softness
-            ) {
-              data[i] = colReplace[0];
-              data[i + 1] = colReplace[1];
-              data[i + 2] = colReplace[2];
-              data[i + 3] = args.override !== undefined ? 0 : data[i + 3];
-            }
-          }
-          context.putImageData(imageData, 0, 0);
-          resolve(canvasElement.toDataURL("image/png"));
-        };
-        imageElement.src = args.DATA_URI;
-      });
-    }
-
-    clipImage(args) {
-      return new Promise((resolve, reject) => {
-        const mainImage = new Image();
-        mainImage.onload = () => {
-          const cutoutImage = new Image();
-          cutoutImage.onload = () => {
-            const canvas = document.createElement("canvas");
-            canvas.width = mainImage.width;
-            canvas.height = mainImage.height;
-            const context = canvas.getContext("2d");
-            const scaledWidth = cutoutImage.width + this.scale;
-            const scaledHeight = cutoutImage.height + this.scale;
-            const cutX = this.cutSize[0] + (mainImage.width / 2) - (scaledWidth / 2);
-            const cutY = this.cutSize[1] - (mainImage.height / 2) + (scaledHeight / 2);
-
-            context.drawImage(mainImage, 0, 0);
-            context.globalCompositeOperation = "destination-in";
-            context.translate(cutX + scaledWidth / 2, cutY * -1 + scaledHeight / 2);
-            context.rotate(((this.cutoutDir + 270) * Math.PI) / 180);
-            context.drawImage(cutoutImage, -scaledWidth / 2, -scaledHeight / 2, scaledWidth, scaledHeight);
-            context.setTransform(1, 0, 0, 1, 0, 0);
-            context.globalCompositeOperation = "source-over";
-            resolve(canvas.toDataURL("image/png"));
-          };
-          cutoutImage.src = args.CUTOUT;
-        };
-        mainImage.src = args.MAIN;
-      });
-    }
+    async replaceColor(t){if(!await Scratch.canFetch(t.DATA_URI))return"";let a=Cast.toRgbColorList(t.COLOR),o=Cast.toRgbColorList(t.REPLACE_COLOR||t.COLOR),r=document.createElement("canvas"),c=r.getContext("2d"),n=new Image,u=this.softness;return new Promise(e=>{n.onload=()=>{r.width=n.width,r.height=n.height,c.drawImage(n,0,0);let i=c.getImageData(0,0,r.width,r.height),l=i.data;for(let s=0;s<l.length;s+=4){let m=l[s],N=l[s+1],d=l[s+2];m>=a[0]-u&&m<=a[0]+u&&N>=a[1]-u&&N<=a[1]+u&&d>=a[2]-u&&d<=a[2]+u&&(l[s]=o[0],l[s+1]=o[1],l[s+2]=o[2],l[s+3]=void 0!==t.override?0:l[s+3])}c.putImageData(i,0,0),e(r.toDataURL("image/png"))},n.src=t.DATA_URI})}
+    
+    async clipImage(t){return await Scratch.canFetch(t.CUTOUT)&&await Scratch.canFetch(t.MAIN)?new Promise((e,i)=>{let a=new Image;a.onload=()=>{let i=new Image;i.onload=()=>{let t=document.createElement("canvas");t.width=a.width,t.height=a.height;let o=t.getContext("2d"),r=i.width+this.scale,c=i.height+this.scale,n=this.cutSize[0]+a.width/2-r/2,u=this.cutSize[1]-a.height/2+c/2;o.drawImage(a,0,0),o.globalCompositeOperation="destination-in",o.translate(n+r/2,-1*u+c/2),o.rotate((this.cutoutDir+270)*Math.PI/180),o.drawImage(i,-r/2,-c/2,r,c),o.setTransform(1,0,0,1,0,0),o.globalCompositeOperation="source-over",e(t.toDataURL("image/png"))},i.src=t.CUTOUT},a.src=t.MAIN}):""}
     /* Marker End */
   }
 
