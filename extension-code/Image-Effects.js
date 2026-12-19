@@ -2,7 +2,7 @@
 // ID: imgEffectsSP
 // Description: Apply a variety of visual effects to images.
 // By: SharkPool
-// Licence: MIT
+// License: MIT
 
 // Version V.3.0.02
 

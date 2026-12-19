@@ -2,7 +2,7 @@
 // ID: SPpopups
 // Description: Create custom Popups. Inspired by 'Better Input'.
 // By: SharkPool
-// Licence: MIT
+// License: MIT
 
 // Version V.1.0.12
 

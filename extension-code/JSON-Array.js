@@ -3,7 +3,7 @@
 // Description: Super Fast JSON and Array Extension.
 // By: SharkPool
 // Credit to: LSPECTRONIZTAR for JSON Builder blocks idea
-// Licence: MIT
+// License: MIT
 
 // Version V.1.2.21
 

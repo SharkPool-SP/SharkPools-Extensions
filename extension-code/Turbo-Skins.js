@@ -2,7 +2,7 @@
 // ID: SPturboSkins
 // Description: Quickly Render Sprites with other Images or Costumes
 // By: SharkPool
-// Licence: MIT
+// License: MIT
 // Inspired by Lily's Skins Extension!
 
 // Version V.1.0.03

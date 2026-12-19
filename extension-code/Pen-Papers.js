@@ -2,7 +2,7 @@
 // ID: SPpenPapers
 // Description: Create multiple Pen Layers
 // By: SharkPool
-// Licence: MIT
+// License: MIT
 
 // Version V.1.0.33
 

@@ -2,7 +2,7 @@
 // ID: SPtempVars
 // Description: Create temporary variables for sprites, threads, and the project.
 // By: SharkPool
-// Licence: MIT
+// License: MIT
 
 // Version V.1.0.1
 

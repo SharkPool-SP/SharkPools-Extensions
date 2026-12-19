@@ -2,7 +2,7 @@
 // ID: SPext
 // Description: ...
 // By: SharkPool
-// Licence: MIT
+// License: MIT
 
 // Version V.1.0.0
 

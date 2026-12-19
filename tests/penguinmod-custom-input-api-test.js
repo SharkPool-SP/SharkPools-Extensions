@@ -2,7 +2,7 @@
 // ID: SPcustomInputTest
 // Description: Testing Custom Inputs
 // By: SharkPool
-// Licence: MIT
+// License: MIT
 
 // Version V.1.0.0
 

@@ -4,10 +4,11 @@
 // By: SharkPool
 // License: MIT
 
-// Version V.1.2.01
+// Version V.1.2.02
 
 (function(Scratch) {
   "use strict";
+
   if (!Scratch.extensions.unsandboxed) throw new Error("DOM Selector must run unsandboxed");
 
   const menuIconURI =
@@ -18,9 +19,34 @@
   const runtime = vm.runtime;
   const DomPurify = vm.renderer.exports.SVGRenderer.DOMPurify;
 
-  let listeners = Object.create(null), references = Object.create(null);
+  const PROTECTED_SELECTOR = '.ReactModalPortal, [role="dialog"], [role="alertdialog"], [aria-modal="true"], dialog';
+  const BLOCKED_ATTRS = new Set(["srcset", "imagesrcset", "ping", "srcdoc"]);
+  const URL_ATTRS = new Set([
+    "src", "href", "xlink:href", "action", "formaction", "data", "poster", "background",
+    "cite", "longdesc", "usemap", "lowsrc", "dynsrc", "manifest", "icon", "codebase", "archive", "profile"
+  ]);
+  const READABLE_CONTAINERS = new Set(["style", "dataset", "classList"]);
+  const SAFE_SEGMENT = /^[A-Za-z][A-Za-z0-9]*$/;
+  const READABLE_PROPS = new Set([
+    "id", "className", "tagName", "nodeName", "localName", "nodeType",
+    "title", "lang", "dir", "hidden", "draggable", "tabIndex", "accessKey",
+    "contentEditable", "isContentEditable",
+    "value", "checked", "disabled", "readOnly", "required", "selected", "selectedIndex",
+    "indeterminate", "name", "type", "placeholder", "min", "max", "step",
+    "maxLength", "minLength", "size", "alt", "src", "href",
+    "selectionStart", "selectionEnd",
+    "textContent", "innerText", "innerHTML", "outerHTML", "childElementCount",
+    "scrollTop", "scrollLeft", "scrollWidth", "scrollHeight",
+    "clientTop", "clientLeft", "clientWidth", "clientHeight",
+    "offsetTop", "offsetLeft", "offsetWidth", "offsetHeight",
+    "naturalWidth", "naturalHeight", "videoWidth", "videoHeight",
+    "currentTime", "duration", "paused", "volume", "muted"
+  ]);
 
-  const xmlEscape = function(unsafe) {
+  let listeners = Object.create(null)
+  let references = Object.create(null);
+
+  const xmlEscape = function (unsafe) {
     return Cast.toString(unsafe).replace(/[<>&'"]/g, c => {
       switch (c) {
         case "<": return "&lt;";
@@ -30,6 +56,40 @@
         case "\"": return "&quot;";
       }
     });
+  };
+
+  const extractCssURLs = (css) => {
+    if (/\\|@import|image(?:-set)?\(|\bsrc\(/i.test(css)) return null;
+
+    const urls = [];
+    const re = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)"'\s][^)]*?))\s*\)/gi;
+    let match;
+    while ((match = re.exec(css))) urls.push(match[1] ?? match[2] ?? match[3]);
+
+    if (urls.length !== (css.match(/url\(/gi) || []).length) return null;
+    return urls.filter((u) => u.trim() !== "");
+  }
+
+  const isAllowedToLoad = async (urls) => {
+    for (const raw of urls) {
+      let parsed;
+      try {
+        parsed = new URL(Cast.toString(raw).trim(), document.baseURI);
+      } catch {
+        return false;
+      }
+
+      if (parsed.protocol === "data:" || parsed.protocol === "blob:") continue;
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
+      if (!(await Scratch.canFetch(parsed.href))) return false;
+    }
+
+    return true;
+  }
+
+  const isProtected = (node) => {
+    const el = node instanceof Element ? node : node?.parentElement;
+    return !!el && !!el.closest(PROTECTED_SELECTOR);
   };
 
   class SPdomSelect {
@@ -266,15 +326,23 @@
     }
 
     querySelect(query, checkAll, optCouldBeReference) {
-      if (optCouldBeReference) {
-        if (query instanceof Node) return query;
+      if (optCouldBeReference && query instanceof Node) {
+        return isProtected(query) ? null : query;
       }
 
       try {
-        if (checkAll) return document.querySelectorAll(query);
-        else return document.querySelector(query);
+        if (checkAll) return Array.from(document.querySelectorAll(query)).filter((el) => !isProtected(el));
+
+        const first = document.querySelector(query);
+        if (!first || !isProtected(first)) return first;
+
+        for (const el of document.querySelectorAll(query)) {
+          if (!isProtected(el)) return el;
+        }
+
+        return null;
       } catch {
-        return checkAll ? "[]" : "";
+        return checkAll ? [] : null;
       }
     }
 
@@ -307,6 +375,7 @@
         for (let element of elements) newArray.push(element.outerHTML);
         return JSON.stringify(newArray);
       }
+
       return "[]";
     }
 
@@ -328,12 +397,14 @@
             thisElement = thisElement.parentNode;
             if (!thisElement) break;
           }
+
           return thisElement ? thisElement.outerHTML : "";
         } else {
           const child = element.childNodes[num - 1];
           return child ? child.outerHTML : "";
         }
       }
+
       return "";
     }
 
@@ -343,7 +414,10 @@
         const ID = xmlEscape(args.ID);
         const num = Cast.toNumber(args.NUM);
         // As a little secret feature, child/parent 0 is just the base element
-        return element.id = ID;
+        if (num < 1) {
+          element.id = ID;
+          return;
+        }
 
         let thisElement = element;
         if (args.TYPE === "parent") {
@@ -354,65 +428,101 @@
         } else {
           thisElement = element.childNodes[num - 1]
         }
+
         if (thisElement) thisElement.id = ID;
       }
     }
 
     setHTML(args) {
-      // Cleanse argument
-      let path = args.PATH;
+      let path = Cast.toString(args.PATH);
       if (path.startsWith(".")) path = path.substring(1);
-      if (!path.startsWith("style.") && path !== "textContent") return console.warn("This Path isnt Allowed");
 
-      const element = this.querySelect(args.CLASS, false, true);
-      if (element) {
-        try {
-          const pathParts = path.split(".");
-          let curElement = element;
-          for (let i = 0; i < pathParts.length - 1; i++) {
-            curElement = curElement[pathParts[i]];
-          }
-          curElement[pathParts[pathParts.length - 1]] = xmlEscape(args.VALUE);
-        } catch {}
+      const isStyle = /^style\.[A-Za-z]+$/.test(path);
+      if (!isStyle && path !== "textContent") {
+        console.warn("This path isnt allowed");
+        return;
       }
+
+      const value = Cast.toString(args.VALUE);
+      const element = this.querySelect(args.CLASS, false, true);
+      if (!element) return;
+
+      const apply = () => {
+        try {
+          if (!isStyle) element.textContent = value;
+          else {
+            const prop = path.slice(6);
+            if (typeof element.style[prop] === "string") element.style[prop] = value;
+          }
+        } catch {}
+      };
+
+      if (!isStyle) return apply();
+      const urls = extractCssURLs(value);
+      if (urls === null) {
+        console.warn("This style value isnt allowed");
+        return;
+      }
+
+      if (urls.length === 0) apply();
+      else isAllowedToLoad(urls).then((allowed) => {
+        if (allowed) apply();
+      });
     }
 
     getFromHTML(args) {
-      // Cleanse argument
-      let path = args.PATH;
+      let path = Cast.toString(args.PATH).trim();
       if (path.startsWith(".")) path = path.substring(1);
 
-      const element = this.querySelect(args.CLASS, false, true);
-      if (element) {
-        try {
-          const pathParts = path.split(".");
-          let curElement = element;
-          for (const part of pathParts) {
-            curElement = curElement[part];
-            if (curElement === undefined) return "";
-          }
-          const toString = value => {
-            if (typeof value === "object" && value !== null) return JSON.stringify(value);
-            else return Cast.toString(value);
-          };
-          return toString(curElement);
-        } catch {
-          return "";
-        }
+      const parts = path.split(".");
+      if (parts.length > 2) return "";
+
+      const [first, second] = parts;
+      if (second === undefined) {
+        if (!READABLE_PROPS.has(first) && !READABLE_CONTAINERS.has(first)) return "";
+      } else if (!READABLE_CONTAINERS.has(first) || !SAFE_SEGMENT.test(second)) {
+        return "";
       }
-      return "";
+
+      const element = this.querySelect(args.CLASS, false, true);
+      if (!element) return "";
+
+      try {
+        const value = second === undefined ? element[first] : element[first][second];
+        if (value === undefined || value === null) return "";
+        if (typeof value === "object") {
+          return second === undefined && READABLE_CONTAINERS.has(first) ? JSON.stringify(value) : "";
+        }
+
+        if (typeof value === "function" || typeof value === "symbol") return "";
+        return Cast.toString(value);
+      } catch {
+        return "";
+      }
     }
 
     setElementAtt(args) {
       const element = this.querySelect(args.CLASS, false, true);
-      if (element) {
-        const attribute = xmlEscape(Cast.toString(args.ATT).replace(/\s+/g, "").toLowerCase());
-        const value = xmlEscape(Cast.toString(args.VALUE));
+      if (!element) return;
 
-        if (DomPurify.isValidAttribute(element.tagName, attribute, value)) {
-          element.setAttribute(attribute, value);
-        }
+      const attribute = Cast.toString(args.ATT).replace(/\s+/g, "").toLowerCase();
+      const value = Cast.toString(args.VALUE);
+      if (!attribute || BLOCKED_ATTRS.has(attribute)) return;
+      if (!DomPurify.isValidAttribute(element.tagName, attribute, value)) return;
+
+      let urls = [];
+      if (attribute === "style") urls = extractCssURLs(value);
+      else if (URL_ATTRS.has(attribute)) urls = [value];
+
+      if (urls === null) {
+        console.warn("This style value isnt allowed");
+        return;
       }
+
+      if (urls.length === 0) element.setAttribute(attribute, value);
+      else isAllowedToLoad(urls).then((allowed) => {
+        if (allowed) element.setAttribute(attribute, value);
+      });
     }
 
     removeElementAtt(args) {
@@ -438,33 +548,29 @@
     attachListener(args) {
       const element = this.querySelect(args.CLASS, false, true);
       const name = xmlEscape(args.NAME);
-      const type = args.TYPE;
-      if (name && element) {
-        if (listeners[name] !== undefined) {
-          // If this stored listener exists, remove the existing listener
-          const { type: oldType, func: oldFunc } = listeners[name];
-          element.removeEventListener(oldType, oldFunc);
-        }
-        const func = event => {
-          runtime.startHats("SPdomSelect_whenListener", { LISTNR: name });
-        };
-        element.addEventListener(type, func);
-        listeners[name] = { classN: args.CLASS, type, func };
-        vm.extensionManager.refreshBlocks("SPdomSelect");
-      }
+      const type = Cast.toString(args.TYPE);
+      if (!name || !element) return;
+
+      const existing = listeners[name];
+      if (existing) existing.element.removeEventListener(existing.type, existing.func);
+
+      const func = () => {
+        runtime.startHats("SPdomSelect_whenListener", { LISTNR: name });
+      };
+
+      element.addEventListener(type, func);
+      listeners[name] = { element, type, func };
+      vm.extensionManager.refreshBlocks("SPdomSelect");
     }
 
     removeListener(args) {
       const name = xmlEscape(args.LISTNR);
-      if (name && listeners[name] !== undefined) {
-        const { classN, type, func } = listeners[name];
-        const element = document.querySelector(classN);
-        if (element) {
-          element.removeEventListener(type, func);
-          delete listeners[name];
-          vm.extensionManager.refreshBlocks("SPdomSelect");
-        }
-      }
+      const entry = listeners[name];
+      if (!entry) return;
+
+      entry.element.removeEventListener(entry.type, entry.func);
+      delete listeners[name];
+      vm.extensionManager.refreshBlocks("SPdomSelect");
     }
 
     activeListeners() {
@@ -498,14 +604,6 @@
             break;
         }
       }
-    }
-
-    createReference(args) {
-      const element = this.querySelect(args.CLASS);
-      if (!element) return;
-
-      const name = Cast.toString(args.NAME);
-      references[name] = element;
     }
 
     createReference(args) {

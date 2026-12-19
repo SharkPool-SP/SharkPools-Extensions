@@ -2,7 +2,7 @@
 // ID: SPext
 // Description: unfinished inline block.
 // By: SharkPool
-// Licence: MIT
+// License: MIT
 
 // Version V.0.0.0
 

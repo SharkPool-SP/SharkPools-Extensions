@@ -2,7 +2,7 @@
 // ID: SPspotlight
 // Description: Display and advertise promotional content for free.
 // By: SharkPool
-// Licence: MIT
+// License: MIT
 
 // Version V.1.1.02
 
@@ -20,7 +20,7 @@
   /**
    * Community Spotlight Exports (minified)
    * By: Community Spotlight Team <https://github.com/Community-Spotlight>
-   * Licence: MIT
+   * License: MIT
    * Version: 2.0.04
    */
   // NOTE: Slightly modified to call proper security modals (canFetch, canEmbed, etc.)

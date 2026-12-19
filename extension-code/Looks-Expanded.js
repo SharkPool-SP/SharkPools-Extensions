@@ -3,7 +3,7 @@
 // Description: Expansion of the Looks Category
 // By: SharkPool
 // By: CST1229 <https://scratch.mit.edu/users/CST1229/>
-// Licence: MIT
+// License: MIT
 
 // Version V.1.0.41
 
