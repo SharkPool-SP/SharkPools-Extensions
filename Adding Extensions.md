@@ -1,9 +1,9 @@
-**Adding Your Extension to SharkPool's Extension Collection**
+**Adding Your Extension to my (lkhbukitbatok-web's) Extension Collection**
 ---
 
 ### Step 1: Extension Format
 **Specifications**
-- Extensions made with Turbobuilder or anything alike are **Not Allowed**
+- Extensions made with GaiaBuilder are **NOT ALLOWED.**
 - Extensions must be made with the _traditional_ format:
 ```js
 // header metadata
