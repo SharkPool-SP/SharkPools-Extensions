@@ -6,7 +6,7 @@
 // By: 0znzw <https://scratch.mit.edu/users/0znzw/>
 // License: MIT
 
-// Version V.1.2.66
+// Version V.1.2.67
 
 (function(Scratch) {
   "use strict";
@@ -14,6 +14,8 @@
 
   const menuIconURI =
     "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0Ny45NDgiIGhlaWdodD0iNDcuOTQ4IiB2aWV3Qm94PSIwIDAgNDcuOTQ4IDQ3Ljk0OCI+PHBhdGggZD0iTTAgMjMuOTc0QzAgMTAuNzM0IDEwLjczMyAwIDIzLjk3NCAwczIzLjk3NCAxMC43MzMgMjMuOTc0IDIzLjk3NC0xMC43MzMgMjMuOTc0LTIzLjk3NCAyMy45NzRTMCAzNy4yMTUgMCAyMy45NzQiIGZpbGw9IiNjYzUyNjYiLz48cGF0aCBkPSJNMi4yMTEgMjMuOTc0YzAtMTIuMDIgOS43NDQtMjEuNzYzIDIxLjc2My0yMS43NjNzMjEuNzYzIDkuNzQ0IDIxLjc2MyAyMS43NjMtOS43NDQgMjEuNzYzLTIxLjc2MyAyMS43NjNTMi4yMTEgMzUuOTkzIDIuMjExIDIzLjk3NCIgZmlsbD0iI2ZmNjY4MCIvPjxwYXRoIGQ9Ik0zOS4xNTIgMTQuNDU1djE5LjAzOGExLjEyIDEuMTIgMCAwIDEtLjY1IDEuMDE5bC0xNC41NTggNi43MTlhMS4xMiAxLjEyIDAgMCAxLS45NCAwbC0xNC41NTgtNi43MmExLjEyIDEuMTIgMCAwIDEtLjY1LTEuMDE4VjE0LjQ1NGExLjEyIDEuMTIgMCAwIDEgLjY1LTEuMDE5bDE0LjU1OC02LjcxOWExLjEyIDEuMTIgMCAwIDEgLjk0IDBsMTQuNTU4IDYuNzJjLjM5Ny4xODMuNjUxLjU4LjY1IDEuMDE4bS0yNy41NiAwIDExLjg4MiA1LjQ4OCAxMS44ODItNS40ODgtMTEuODgyLTUuNDg3em0tMS41NTYgMTguMzIxIDEyLjMxOCA1LjY4OVYyMS44OWwtMTIuMzE4LTUuNjg5em0yNi44NzYgMFYxNi4yMDFsLTEyLjMxOCA1LjY5djE2LjU3M3oiIGZpbGw9IiNmZmYiLz48cGF0aCBkPSJNMzIuMzQ2IDM2LjE2OXYtMi42NzhoLTIuNjc4Yy0xLjM2NSAwLTIuNDcyLS45NTMtMi40NzItMi4xMjhzMS4xMDctMi4xMjggMi40NzItMi4xMjhoMi42Nzh2LTIuNjc4YzAtMS4zNjUuOTUzLTIuNDcyIDIuMTI4LTIuNDcyczIuMTI4IDEuMTA3IDIuMTI4IDIuNDcydjIuNjc4aDIuNjc4YzEuMzY1IDAgMi40NzIuOTUyIDIuNDcyIDIuMTI4IDAgMS4xNzUtMS4xMDcgMi4xMjgtMi40NzIgMi4xMjhoLTIuNjc4djIuNjc4YzAgMS4zNjUtLjk1MyAyLjQ3Mi0yLjEyOCAyLjQ3MnMtMi4xMjgtMS4xMDctMi4xMjgtMi40NzJ6IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZjY2ODAiIHN0cm9rZS13aWR0aD0iNCIvPjxwYXRoIGQ9Ik0zMi4zNDYgMzYuMTY5di0yLjY3OGgtMi42NzhjLTEuMzY1IDAtMi40NzItLjk1My0yLjQ3Mi0yLjEyOHMxLjEwNy0yLjEyOSAyLjQ3Mi0yLjEyOWgyLjY3OHYtMi42NzdjMC0xLjM2NS45NTMtMi40NzIgMi4xMjgtMi40NzJzMi4xMjggMS4xMDcgMi4xMjggMi40NzJ2Mi42NzdoMi42NzhjMS4zNjUgMCAyLjQ3Mi45NTMgMi40NzIgMi4xMjkgMCAxLjE3NS0xLjEwNyAyLjEyOC0yLjQ3MiAyLjEyOGgtMi42Nzh2Mi42NzhjMCAxLjM2NS0uOTUyIDIuNDcyLTIuMTI4IDIuNDcyLTEuMTc1IDAtMi4xMjgtMS4xMDctMi4xMjgtMi40NzIiIGZpbGw9IiNmZmYiLz48L3N2Zz4=";
+
+  const PLACEHOLDER_IMG = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 
   const guiURIs = (name) => {
     const start = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI";
@@ -53,11 +55,18 @@
   let globalBlocksCache = {};
   let globalTargetFocus = undefined; // not to be confused with globalBlocksCache, this helps find block IDs in stacks
 
-  let imgStorage = {}, imgStoreSize = 0;
+  let imgStorage = {};
+  let imgStoreSize = 0;
+
+  // Used to check the status of external image urls when used as custom block inputs.
+  const imageVerdicts = new Map();
+  const pendingChecks = new Map();
 
   let extensionRemovable = false;
   let ext; // extension object
   let execute, Thread; // set by exports
+
+  const isInlineImage = (url) => /^data:image\//i.test(url);
 
   function themeifyColor(hex) {
     if (isPM) return [hex];
@@ -87,6 +96,41 @@
   function isNormalInput(opcode) {
     return opcode === "note" || opcode === "matrix" || opcode === "colour_picker"
       || opcode === "math_angle" || opcode === "math_number" || opcode === "text";
+  }
+
+  function checkImageAllowed(url) {
+    if (isInlineImage(url)) return Promise.resolve(true);
+    if (imageVerdicts.has(url)) return Promise.resolve(imageVerdicts.get(url));
+    if (!pendingChecks.has(url)) {
+      pendingChecks.set(
+        url,
+        Promise.resolve(Scratch.canFetch(url))
+          .catch(() => false)
+          .then((ok) => {
+            imageVerdicts.set(url, ok);
+            pendingChecks.delete(url);
+            return ok;
+          })
+      );
+    }
+
+    return pendingChecks.get(url);
+  }
+
+  function createCheckedImageField(url, SB) {
+    if (isInlineImage(url) || imageVerdicts.get(url) === true) {
+      return new SB.FieldImage(url, 25, 25);
+    }
+
+    const field = new SB.FieldImage(PLACEHOLDER_IMG, 25, 25);
+    if (imageVerdicts.get(url) === false) return field;
+
+    checkImageAllowed(url).then((ok) => {
+      const block = field.sourceBlock_;
+      if (ok && block && !block.disposed) field.setValue(url);
+    });
+
+    return field;
   }
 
   // if true, scrolling to My Blocks will scroll to My Blocks+ instead
@@ -992,7 +1036,7 @@
           } else {
             const imageURL = getStoredImage(store.inputs[input.name].src);
             newInput = new SB.Input(SB.DUMMY_INPUT, "", this);
-            newInput.appendField(new ScratchBlocks.FieldImage(imageURL, 25, 25));
+            newInput.appendField(createCheckedImageField(imageURL, SB));
           }
 
           // Remove the old input...
