@@ -9,7 +9,15 @@
       "overrideLabeler": true,
       "status": "",
       "date": "Last Updated: Just Created"
-    }
+    },
+    {
+    "<Extension-Name>": {
+    "desc": <Short description of extension]>,
+    "creator": <Username>,
+    "url": <Filename of your code (from 2.1)>,
+    "banner": <Filename of your banner (from 2.2)>,
+    "tags": <Array of tags associated with the extension>,
+    "date": ""
   },
   "extension-tags": [
     "All",
