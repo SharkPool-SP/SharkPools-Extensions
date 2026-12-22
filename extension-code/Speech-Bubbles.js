@@ -304,7 +304,7 @@
     getEffects(enable) {
       return [
         "blur", "saturation", "contrast",
-        "brightness", "hue", "opacity",
+        "brightness", "hue", "ghost",
         "sepia", "invert", "direction",
         ...(enable ? ["scale x", "scale y"] : []),
         "skew x", "skew y"
@@ -628,7 +628,7 @@
       let value = Scratch.Cast.toNumber(args.NUM);
       if (effect === "saturate" || effect === "invert" || effect === "sepia") value = value / 100;
       else if (effect === "contrast" || effect === "brightness") value = (value + 100) / 100;
-      else if (effect === "opacity") value = (100 - value) / 100;
+      else if (effect === "opacity" || effect === "ghost") value = (100 - value) / 100;
       else if (effect === "rotate") value = value - 90;
       value = `${effect}(${value}${term})`;
 
@@ -669,7 +669,7 @@
           let number = Scratch.Cast.toNumber(filterObj[effect].replace("px", "").replace("deg", ""));
           if (effect === "saturate" || effect === "invert" || effect === "sepia") number = number * 100;
           else if (effect === "contrast" || effect === "brightness") number = number * 100 - 100;
-          else if (effect === "opacity") number = (number * -100) + 100;
+          else if (effect === "opacity" || effect === "ghost") number = (number * -100) + 100;
           else if (effect === "rotate") number = number + 90;
           return number;
         }

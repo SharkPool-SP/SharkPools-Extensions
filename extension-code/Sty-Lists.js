@@ -868,7 +868,7 @@
       if (!listMon) return;
 
       const index = Math.max(0, Scratch.Cast.toNumber(args.NUM) - 1);
-      const color = Scratch.Cast.toString(args.COLOR);
+      const color = Scratch.Cast.toString(args.COLOR).toLowerCase();
 
       const callback = () => {
         const currentList = visualLists[id] || {};

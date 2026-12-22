@@ -425,7 +425,7 @@
         const oldToJSON = vm.constructor.prototype.toJSON;
         vm.constructor.prototype.toJSON = function (...args) {
           if (extRevmovable) return oldToJSON.apply(this, args);
-          if (!isPM) runtime.extensionStorage.SP0zMenuMaker = self.serialize().SP0zMenuMaker;
+          runtime.extensionStorage.SP0zMenuMaker = self.serialize().SP0zMenuMaker;
 
           // Make the extension stay by adding a dummy block
           const blocks = runtime.targets[0].blocks;
