@@ -3,7 +3,7 @@
 // Description: Super Fast JSON and Array Extension.
 // By: SharkPool
 // Credit to: LSPECTRONIZTAR for JSON Builder blocks idea
-// Licence: MIT
+// License: MIT
 
 // Version V.1.2.21
 
@@ -524,7 +524,7 @@
           const path = this.descendInput(node.path).asUnknown();
           const val = this.descendInput(node.val).asUnknown();
           return new exp.TypedInput(
-            `((spO,p,value,i=spO,safe=1)=>(p.forEach((k,idx)=>safe && (i = ${_preventACE("i")} || "", safe = !!i, safe && (i = idx===p.length-1 ? (i[k]=value) : (i[k]=${_preventACE(`i[k]`)} || i[k] || {})))), safe ? spO : ""))(${_objParser(obj)},${_arrParser(path)},${_safeCast(val)})`,
+            `((spO,p,val)=>{const blocked=["__proto__","constructor","prototype"];if(p.some(k=>blocked.includes(""+k)))return spO;let i=spO;for(let idx=0;idx<p.length;idx++){const k=""+p[idx];if(idx===p.length-1){if(i[k]===undefined||${_preventACE("i[k]")})i[k]=val;}else{if(!${OBJ_UTIL}.hasOwn(i,k)||!i[k])i[k]={};if(!${_preventACE("i[k]")})return spO;i=i[k];}}return spO;})(${_objParser(obj)},${_arrParser(path)},${_safeCast(val)})`,
             exp.TYPE_UNKNOWN
           );
         }
@@ -1852,14 +1852,21 @@
     setPath(args) {
       const path = this.tryParse(args.PATH, 1);
       const obj = this.tryParse(args.OBJ, 0);
-      let objPath = obj;
-      for (let i = 0; i < path.length; i++) {
-        const key = Cast.toString(path[i]);
-        if (i === path.length - 1) {
-          if (this.preventACE(objPath[key])) objPath[key] = this.toSafe(args.VAL);
-        } else {
-          objPath = objPath[key] ?? {};
-        }
+
+      const blocked = new Set(["__proto__", "constructor", "prototype"]);
+      const keys = path.map(key => Cast.toString(key));
+      if (keys.some(key => blocked.has(key))) return obj;
+
+      let target = obj;
+      for (const key of keys.slice(0, -1)) {
+        if (!target[key]) target[key] = {};
+        if (!this.preventACE(target[key])) return obj;
+        target = target[key];
+      }
+
+      const key = keys.at(-1);
+      if (key && (target[key] === undefined || this.preventACE(target[key]))) {
+        target[key] = this.toSafe(args.VAL);
       }
 
       return obj;

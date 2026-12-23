@@ -157,23 +157,36 @@
     }
 
     _getEmbedPlayerData(htmlDocument) {
-      /**
-       * While yes, I understand its dangerous to use 'eval' in any sort of extension,
-       * I have to make an exception here as the embed controller contains function code
-       * and other oddities that prevent JSON.parse from working. Fortunately, using eval
-       * here is relatively safe as the user cannot change the audio data.
-       */
-      const objectStart = htmlDocument.indexOf("NgAudioPlayer.fromListenPage({") + 29;
-      const objectEnd = htmlDocument.indexOf(");   })(jQuery); })();") - 5;
+      const marker = "NgAudioPlayer.fromListenPage({";
+      const start = htmlDocument.indexOf(marker);
+      if (start === -1) return null;
 
-      try {
-        const playerData = eval(
-          "(" + htmlDocument.substring(objectStart, objectEnd) + ")"
-        );
-        return playerData;
-      } catch {
-        return null;
-      }
+      const block = htmlDocument.slice(start + marker.length);
+
+      const getString = (key) => {
+        const match = block.match(new RegExp(`'${key}'\\s*:\\s*("(?:[^"\\\\]|\\\\.)*")`));
+        if (!match) return null;
+        try {
+          return JSON.parse(match[1]);
+        } catch {
+          return null;
+        }
+      };
+
+      const getNumber = (key) => {
+        const match = block.match(new RegExp(`'${key}'\\s*:\\s*(-?\\d+(?:\\.\\d+)?)`));
+        return match ? Number(match[1]) : null;
+      };
+
+      const url = getString("url");
+      if (!url) return null;
+      else return {
+        url,
+        title: getString("title"),
+        author: getString("author"),
+        icon_url: getString("icon_url"),
+        duration: getNumber("duration")
+      };
     }
 
     async _getAudioSize(data, proxy) {
@@ -335,7 +348,7 @@
         case "cover":
           return `${tProxy}${tProxy === proxies[0] ? "get" : ""}?url=${data.icon_url}`;
         case "description":
-          element = html.querySelector(`div[class*="pod-body"][id="author_comments"]`);
+          element = html.querySelector(`div[id="author_comments"]`);
           return element ? this._decodeDescription(element) : "";
         case "rating":
           element = html.querySelector(`dl[class*="sidestats"] span[id="score_number"]`);
@@ -352,9 +365,9 @@
           if (attribute === "vote count") attribute = "votes";
 
           const stats = html.querySelector(`dl[class*="sidestats"]`);
-          if (!stats) return 0;
+          if (!stats) return -1;
 
-          const dtElements = Array.from(stats.querySelectorAll("dt"));
+          const dtElements = Array.from(stats.parentNode.querySelectorAll("dt"));
           for (const dt of dtElements) {
             const title = dt.textContent.trim().toLowerCase();
             if (title === attribute) {

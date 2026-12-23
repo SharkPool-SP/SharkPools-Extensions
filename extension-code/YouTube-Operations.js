@@ -7,7 +7,7 @@
 // Contributed by: MubiLop https://github.com/cicerorph
 // License: MIT
 
-// Version V.1.8.07
+// Version V.1.8.08
 
 (function (Scratch) {
   "use strict";
@@ -492,8 +492,8 @@
       PLAYER_MODE = args.TYPE;
     }
 
-    openYouTubeLinkInNewWindow(args) { this.openYouTubeLinkInNewWindowAtTime(args) }
-    openYouTubeLinkInNewWindowAtTime(args) {
+    async openYouTubeLinkInNewWindow(args) { await this.openYouTubeLinkInNewWindowAtTime(args) }
+    async openYouTubeLinkInNewWindowAtTime(args) {
       const id = Cast.toString(args.ID);
       const minutes = Cast.toNumber(args.MINUTES);
       const seconds = Cast.toNumber(args.SECONDS);
@@ -514,8 +514,10 @@
         if (canvasPlayer?._ytVidId === id) updateCanvasPlayer(options);
         else {
           closeCanvasPlayer();
-          createCanvasPlayer(url, options);
-          canvasPlayer._ytVidId = id;
+          if (await Scratch.canEmbed(url)) {
+            createCanvasPlayer(url, options);
+            canvasPlayer._ytVidId = id;
+          }
         }
       } else {
         options.left += window.screen.width / 2;
@@ -524,11 +526,11 @@
           .map((e) => e[0] + "=" + e[1])
           .join(",");
 
-        const newWindow = window.open(url, "_blank", params);
-        if (newWindow) {
-          ytWindows.push([id, newWindow]);
-          newWindow.focus();
-        }
+        const newWindow = Scratch.openWindow(url, params);
+        if (!newWindow) return;
+
+        ytWindows.push([id, newWindow]);
+        if (typeof newWindow.focus === "function") newWindow.focus();
       }
     }
 

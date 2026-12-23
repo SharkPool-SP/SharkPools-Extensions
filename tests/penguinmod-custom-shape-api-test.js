@@ -2,7 +2,7 @@
 // ID: SPext
 // Description: Testing PenguinMods Custom Block Shape API
 // By: SharkPool
-// Licence: MIT
+// License: MIT
 
 // Version V.1.0.0
 

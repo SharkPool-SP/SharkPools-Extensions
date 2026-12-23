@@ -91,13 +91,13 @@
                 "#numpad": ["numpad: divide", "numpad: multiply", "numpad: subtract", "numpad: add", "numpad: 0", "numpad: 1", "numpad: 2", "numpad: 3", "numpad: 4", "numpad: 5", "numpad: 6", "numpad: 7", "numpad: 8", "numpad: 9", "numpad: decimal", "numpad: enter"]
             }
 
-            this._keybinds = {};
+            this._keybinds = Object.create(null);
 
-            this._mouseDown = {};
+            this._mouseDown = Object.create(null);
             this._scrollDeltaY = 0;
             this._lastScrollTime = Date.now();
 
-            this._keysPressed = {};
+            this._keysPressed = Object.create(null);
             this._lastKeyPressed = "";
 
             this._importError = "None";
@@ -123,8 +123,8 @@
             });
             window.addEventListener("blur", () => {
                 if (this._settings["clearOnBlur"]) {
-                    this._keysPressed = {};
-                    this._mouseDown = {};
+                    this._keysPressed = Object.create(null);
+                    this._mouseDown = Object.create(null);
                 };
             });
             // Mouse
@@ -708,7 +708,6 @@
             }
             const ordered = args.mode === "together & in order";
             const isKeysPressed = this._isKeysPressed(keys, ordered);
-            console.log(isKeysPressed)
             if (isKeysPressed) {
                 const key = ordered
                     ? keys[keys.length - 1]
@@ -772,7 +771,7 @@
             delete this._keybinds[Cast.toString(args.event)];
         }
         resetAllKeybinds() {
-            this._keybinds = {}
+            this._keybinds = Object.create(null);
         }
 
         keybindListTriggers(args) {

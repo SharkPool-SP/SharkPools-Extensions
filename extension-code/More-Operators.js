@@ -2,6 +2,7 @@
 // ID: SPmoreOPs
 // Description: More Powerful Operator Blocks
 // By: SharkPool
+// License: MIT
 
 // Version V.1.3.01
 
@@ -18,7 +19,13 @@
 
   const txtReplacers = new Map();
 
-  // Certain blocks require a library to function, the library is fetched once & saved to the project.
+  /**
+   * Certain blocks require a math library to function, the library is fetched once & saved to the project.
+   * 
+   * It is meant to function this way so it is optional to import these large libraries. There is a minor
+   * security risk as a malicious person could change the stored libraries to run arbitrary code. However,
+   * this risk is minimized as for the blocks to function they must interact with an external iframe running the code.
+   */
   const libraryBaseURL = "https://cdn.jsdelivr.net/gh/SharkPool-SP/SharkPools-Extensions/extension-utils/MO/math-";
   const libraryRoutes = ["core.js", "algebra.js", "calculus.js", "solve.js"];
   let libraryToSerialize = [];

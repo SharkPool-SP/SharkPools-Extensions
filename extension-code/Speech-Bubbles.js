@@ -2,11 +2,13 @@
 // ID: speechSP
 // Description: Customizable Speech Bubbles
 // By: SharkPool
+// License: MIT
 
-// Version V.1.3.03
+// Version V.1.3.04
 
 (function (Scratch) {
   "use strict";
+
   if (!Scratch.extensions.unsandboxed) throw new Error("Speech Bubbles must run unsandboxed");
 
   const menuIconURI =
@@ -289,18 +291,20 @@
     getTargets(optAll) {
       const spriteNames = [{ text: "myself", value: "_myself_" }];
       if (optAll) spriteNames.push({ text: "all sprites", value: "_all_" });
+
       const targets = runtime.targets;
       for (let i = 1; i < targets.length; i++) {
         const target = targets[i];
         if (target.isOriginal) spriteNames.push({ text: target.getName(), value: target.getName() });
       }
+
       return spriteNames.length > 0 ? spriteNames : [""];
     }
 
     getEffects(enable) {
       return [
         "blur", "saturation", "contrast",
-        "brightness", "hue", "opacity",
+        "brightness", "hue", "ghost",
         "sepia", "invert", "direction",
         ...(enable ? ["scale x", "scale y"] : []),
         "skew x", "skew y"
@@ -314,7 +318,7 @@
         const elements = document.querySelectorAll(`div[id="SP_Speech-Ext-${encodedId}"] div[id="text-ID"]`);
         if (elements.length > 0) elements.forEach((element) => { element.innerHTML = xmlEscape(txt).replace(/\n/g, "<br>") });
         else this.saySpeech(txt, encodedId, id);
-      } catch { return }
+      } catch {}
     }
 
     saySpeech(txt, encodedId, id) {
@@ -345,6 +349,7 @@
     addDefault(id) {
       const encodedId = this.makeEncodedID(id);
       if (!encodedId) return;
+
       allBubbles[encodedId] = {
         id, offset: [75, 0],
         styles: {
@@ -388,6 +393,7 @@
         allBubbles[encodedId][focus][type] = value;
         this.updateElement(encodedId, allBubbles[encodedId]);
       };
+
       if (id !== "_all_") applyUpdate(id);
       else {
         const list = this.getTargets(false);
@@ -398,6 +404,7 @@
     updateElement(id, obj) {
       const element = document.querySelector(`div[id="SP_Speech-Ext-${id}"]`);
       if (!element) return;
+
       Object.assign(element.style, obj.styles);
       element.style.transform = obj.styles.transform;
       element.style.filter = obj.styles.filter;
@@ -426,7 +433,20 @@
       }
     }
 
-    //Speech
+    _validateColor(color, callback) {
+      const match = Scratch.Cast.toString(color)
+        .match(/^url\(['"]?([A-Za-z0-9\-_.!~*'();/?:@&=+$,#%]+)['"]?\)$/);
+
+      if (!match) callback(color);
+      else {
+        const url = match[1];
+        return Scratch.canFetch(url).then((allowed) => {
+          if (allowed) callback(color);
+        });
+      }
+    }
+
+    // Speech
     sayThis(args, util) {
       const id = this.getTargetId(args.SPRITE, util, true);
       if (id !== "_all_") this.speech(args.SPEECH, id);
@@ -527,10 +547,12 @@
           this.getTargetId(args.SPRITE, util, true), "arrowStyles"
         );
       } else {
-        this.setBubbleAtt(
-          args.TYPE === "background" ? "background" : "color", args.COLOR,
-          this.getTargetId(args.SPRITE, util, true), "styles"
-        );
+        this._validateColor(args.COLOR, (color) => {
+          this.setBubbleAtt(
+            args.TYPE === "background" ? "background" : "color", color,
+            this.getTargetId(args.SPRITE, util, true), "styles"
+          );
+        });
       }
     }
 
@@ -589,6 +611,7 @@
       const id = this.getTargetId(args.SPRITE, util, false);
       const encodedId = this.makeEncodedID(id);
       if (!encodedId) return;
+
       if (!allBubbles[encodedId]) this.addDefault(id);
       let element = allBubbles[encodedId].element;
       if (!element) return;
@@ -605,7 +628,7 @@
       let value = Scratch.Cast.toNumber(args.NUM);
       if (effect === "saturate" || effect === "invert" || effect === "sepia") value = value / 100;
       else if (effect === "contrast" || effect === "brightness") value = (value + 100) / 100;
-      else if (effect === "opacity") value = (100 - value) / 100;
+      else if (effect === "opacity" || effect === "ghost") value = (100 - value) / 100;
       else if (effect === "rotate") value = value - 90;
       value = `${effect}(${value}${term})`;
 
@@ -627,6 +650,7 @@
       const id = this.getTargetId(args.SPRITE, util, false);
       const encodedId = this.makeEncodedID(id);
       if (!encodedId) return;
+
       if (!allBubbles[encodedId]) this.addDefault(id);
       let path = allBubbles[encodedId][args.TYPE === "arrow" ? "arrowStyles" : "styles"];
       path = path[effect.includes("scale") || effect.includes("skew") || effect === "rotate" ? "transform" : "filter"];
@@ -636,6 +660,7 @@
         const [name, value] = property.split("(");
         filterObj[name.toLowerCase()] = value.replace(/\)$/, "");
       });
+
       try {
         if (effect.includes("scale")) {
           const value = filterObj["scale"].split(",");
@@ -644,7 +669,7 @@
           let number = Scratch.Cast.toNumber(filterObj[effect].replace("px", "").replace("deg", ""));
           if (effect === "saturate" || effect === "invert" || effect === "sepia") number = number * 100;
           else if (effect === "contrast" || effect === "brightness") number = number * 100 - 100;
-          else if (effect === "opacity") number = (number * -100) + 100;
+          else if (effect === "opacity" || effect === "ghost") number = (number * -100) + 100;
           else if (effect === "rotate") number = number + 90;
           return number;
         }
@@ -655,7 +680,8 @@
       const effects = this.getEffects(false);
       const defaultVals = [0, 100, 0, 0, 0, 0, 0, 0, 90, 0, 0];
       const id = this.getTargetId(args.SPRITE, util, true);
-      const reseter = (obj) => {
+
+      const resetBubble = (obj) => {
         for (let i = 0; i < defaultVals.length; i++) {
           this.setEffect({ TYPE: "bubble", EFFECT: effects[i], NUM: defaultVals[i], SPRITE: obj.id });
           this.setEffect({ TYPE: "arrow", EFFECT: effects[i], NUM: defaultVals[i], SPRITE: obj.id });
@@ -663,8 +689,9 @@
         this.setStretch({ TYPE: "bubble", x: 100, y: 100, SPRITE: obj.id });
         this.setStretch({ TYPE: "arrow", x: 100, y: 100, SPRITE: obj.id });
       };
-      if (id === "_all_") Object.values(allBubbles).forEach(reseter);
-      else reseter({ id });
+
+      if (id === "_all_") Object.values(allBubbles).forEach(resetBubble);
+      else resetBubble({ id });
     }
   }
 

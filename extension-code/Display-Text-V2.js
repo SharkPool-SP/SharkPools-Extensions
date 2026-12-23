@@ -4,7 +4,7 @@
 // By: SharkPool
 // License: MIT
 
-// Version V.1.1.18
+// Version V.1.1.19
 
 (function (Scratch) {
   "use strict";
@@ -32,21 +32,9 @@
   textDiv.style.pointerEvents = "none";
   render.addOverlay(textDiv, "scale-centered");
 
-  const iteratorForEach = (iterator, func) => {
-    if (typeof iterator.forEach === "function") {
-      iterator.forEach((value) => func(value));
-    } else {
-      let value = iterator.next();
-      while (!value.done) {
-        func(value.value);
-        value = iterator.next();
-      }
-    };
-  }
-
   const BUILT_IN_FONTS = [...new Set(
     Array.from(document.fonts).map(f => f.family)
-  )].map((f) => ({ text: Scratch.translate(f), value: f }));
+  )].map((f) => ({ text: f, value: f }));
 
   // Slightly modified version of Markdown for svg
   const MARKDOWN_CONSTS = {
@@ -68,6 +56,12 @@
   };
 
   const XML_REGEX = new RegExp(/[<>&'"]/g);
+
+  const GRADIENT_NODES = {
+    linearGradient: ["id", "x1", "y1", "x2", "y2", "gradientTransform", "gradientUnits"],
+    radialGradient: ["id", "cx", "cy", "r", "fx", "fy", "gradientUnits"],
+    stop: ["offset", "stop-color", "stop-opacity"],
+  };
 
   const xmlEscape = function(text) {
     return text.replace(XML_REGEX, char => {
@@ -140,8 +134,9 @@
     const linePreset = `<tspan x="0" dy="${lineSpace}em">`;
     let safeText = "";
     if (pathInfo) {
+      const curveId = "#curve-" + xmlEscape(pathInfo[0]);
       const offset = pathInfo[1] === "middle" ? "50%" : pathInfo[1] === "end" ? "100%" : "0%";
-      safeText += `<textPath xlink:href="#curve-${pathInfo[0]}" href="#curve-${pathInfo[0]}" startOffset="${offset}">`;
+      safeText += `<textPath xlink:href="${curveId}" href="${curveId}" startOffset="${offset}">`;
     }
 
     safeText += `<tspan x="0" dy=".85em">` + xmlEscape(rawText);
@@ -199,7 +194,8 @@
 
     setText(newText) {
       if (newText === this.rawText) return;
-      const hasCurve = Cast.toBoolean(this.specialStyles.get("curve"));
+
+      const hasCurve = Cast.toBoolean(this.specialStyles.has("curve"));
       const alignment = this._element ? this._elementInner.getAttribute("text-anchor") : "";
 
       this.rawText = newText;
@@ -423,8 +419,24 @@
         if (specialStyles.has("curve")) {
           const oldCurve = this._element.getElementById("curve-" + this.id);
           if (oldCurve) oldCurve.remove();
-          
-          const path = specialStyles.get("curve");
+
+          let path = specialStyles.get("curve");
+          if (path !== null) {
+            // Generate the text curve path
+            let pathString = "";
+            for (var i = 0; i < path.length; i++) {
+              const coord = path[i];
+              const x = coord ? Cast.toNumber(coord[0]) : 0;
+              const y = coord ? Cast.toNumber(coord[1]) * -1 : 0;
+              pathString += i === 0 ? `M ${x} ${y}` : `L ${x} ${y}`;
+            }
+
+            path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            path.setAttribute("d", pathString);
+            path.setAttribute("id", "curve-" + this.id);
+            path.setAttribute("fill", "none");
+          }
+
           const alignment = this._elementInner.getAttribute("text-anchor");
           if (path !== null) this._element.appendChild(path);
           this.cleansedText = compileText(
@@ -446,28 +458,24 @@
         }
 
         if (specialStyles.has("gradient")) {
-          const gradient = specialStyles.get("gradient");
-          const id = gradient[0];
+          const [id, gradientEl] = specialStyles.get("gradient");
 
           const oldGradient = this._element.getElementById("gradColor" + id);
           if (oldGradient) oldGradient.remove();
 
-          this._element.insertAdjacentHTML(
-            "afterBegin",
-            gradient[1].replace("gradColor", "gradColor" + id)
+          this._element.insertBefore(
+            gradientEl.cloneNode(true),
+            this._element.firstChild
           );
         }
       }
 
       if (isStyleUpdate) {
-        iteratorForEach(
-          this.styles.entries(),
-          (entry) => {
-            const oldValue = this._elementInner.getAttribute(entry[0]);
-            if (oldValue === entry[1]) return;
-            this._elementInner.setAttribute(entry[0], entry[1]);
-          }
-        );
+        for (const [name, value] of this.styles.entries()) {
+          const oldValue = this._elementInner.getAttribute(name);
+          if (oldValue === value) continue;
+          this._elementInner.setAttribute(name, value);
+        }
       } else {
         this._elementInner.innerHTML = this.cleansedText;
       }
@@ -951,7 +959,7 @@
     _getFonts() {
       if (runtime.fontManager) {
         const customFonts = runtime.fontManager.getFonts().map((f) => ({
-          text: Scratch.translate(f.name), value: f.family
+          text: f.name, value: f.family
         }));
 
         const fonts = [...BUILT_IN_FONTS, ...customFonts];
@@ -1007,17 +1015,50 @@
       dom.appendChild(fontStyles);
     }
 
+    sanitizeGradient(gradient) {
+      const doc = new DOMParser().parseFromString(gradient, "image/svg+xml");
+      if (doc.querySelector("parsererror")) return null;
+
+      const root = doc.documentElement;
+      if (root.localName !== "linearGradient" && root.localName !== "radialGradient") return null;
+
+      const build = (node, isRoot) => {
+        const name = node.localName;
+        if (!Object.prototype.hasOwnProperty.call(GRADIENT_NODES, name)) return null;
+        if (!isRoot && name !== "stop") return null;
+
+        const el = document.createElementNS("http://www.w3.org/2000/svg", name);
+        for (const attr of GRADIENT_NODES[name]) {
+          if (node.hasAttribute(attr)) {
+            el.setAttribute(attr, node.getAttribute(attr));
+          }
+        }
+
+        if (name === "stop" && node.children.length) return null;
+
+        for (const child of node.children) {
+          const builtChild = build(child, false);
+          if (!builtChild) return null;
+
+          el.appendChild(builtChild);
+        }
+
+        return el;
+      };
+
+      return build(root, true);
+    }
+
     validateGradient(colorType, textObj, gradient) {
-      const VALID_ELEMENTS = ["linearGradient", "radialGradient", "stop"];
-      const xmlElements = Array.from(gradient.matchAll(/<([a-zA-Z0-9:-]+)\s/g))
-        .map(match => match[1]);
-      if (!xmlElements.length || xmlElements.filter(e => !VALID_ELEMENTS.includes(e)).length > 0) {
-        // Illegal element.
+      const element = this.sanitizeGradient(gradient);
+      if (!element) {
+        // Illegal or malformed gradient.
         return "#000000";
       }
 
       const gradientID = colorType + nextGradientID++;
-      textObj.setAttribute("gradient", [gradientID, gradient], true);
+      element.setAttribute("id", "gradColor" + gradientID);
+      textObj.setAttribute("gradient", [gradientID, element], true);
 
       return `url(#gradColor${gradientID})`;
     }
@@ -1303,7 +1344,9 @@
       const textObj = textObjects[Cast.toString(args.ID)];
       if (textObj) {
         try {
-          const pathPoints = typeof args.PATH === "object" ? args.PATH : JSON.parse(args.PATH);
+          const pathPoints = typeof args.PATH === "object"
+            ? args.PATH
+            : !args.PATH ? [] : JSON.parse(args.PATH);
           if (!Array.isArray(pathPoints)) return;
 
           if (pathPoints.length === 0) {
@@ -1312,20 +1355,7 @@
             return;
           }
 
-          let pathString = "";
-          for (var i = 0; i < pathPoints.length; i++) {
-            const coord = pathPoints[i];
-            const x = coord ? Cast.toNumber(coord[0]) : 0;
-            const y = coord ? Cast.toNumber(coord[1]) * -1 : 0;
-            pathString += i === 0 ? `M ${x} ${y}` : `L ${x} ${y}`;
-          }
-
-          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-          path.setAttribute("d", pathString);
-          path.setAttribute("id", "curve-" + textObj.id);
-          path.setAttribute("fill", "none");
-
-          textObj.setAttribute("curve", path, true);
+          textObj.setAttribute("curve", pathPoints, true);
           textObj.updateElement(true, true);
         } catch {}
       }
@@ -1490,14 +1520,9 @@
         textObj2.styles = structuredClone(textObj1.styles);
 
         // specialStyles has some non-cloneable stuff
-        iteratorForEach(
-          textObj1.specialStyles.entries(),
-          ([key, value]) => {
-            textObj2.specialStyles.set(
-              key, key === "curve" ? value.cloneNode(true) : value
-            );
-          }
-        );
+        for (const [key, value] of textObj1.specialStyles.entries()) {
+          textObj2.specialStyles.set(key, value);
+        }
 
         textObj2._dirty = true;
         textObj2.updateElement(true, true);
@@ -1511,7 +1536,6 @@
         textObj.toggleInteract(toggler);
         textObj._element.style.userSelect = toggler ? "text" : "none";
       }
-      return false;
     }
 
     toggleClickable(args) {

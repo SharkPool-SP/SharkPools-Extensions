@@ -2,12 +2,13 @@
 // ID: SPrigidBody
 // Description: Fast collisions using math-based Rigidbodies.
 // By: SharkPool
-// Licence: MIT
+// License: MIT
 
-// Version V.1.1.0
+// Version V.1.1.01
 
 (function (Scratch) {
   "use strict";
+
   if (!Scratch.extensions.unsandboxed) throw new Error("Rigidbodies must run unsandboxed!");
 
   const menuIconURI =
@@ -35,8 +36,39 @@
 
   const bodyMonitors = Object.create(null);
   let allRigidbodies = Object.create(null);
+  let RESERVED_OPCODES = new Set();
   let blocks = [];
-  let hideBlocks = true;
+
+  // Utilities
+  const isPlainObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+  const isFiniteNum = (v) => typeof v === "number" && Number.isFinite(v);
+
+  const isValidBodyName = (name) => typeof name === "string" &&
+    name.length > 0 && !RESERVED_OPCODES.has("body" + name);
+
+  function sanitizeStoredBody(name, raw) {
+    if (!isValidBodyName(name) || !isPlainObject(raw)) return null;
+
+    const type = typeof raw.type === "string" ? raw.type.toLowerCase() : "";
+    if (!BODY_TYPES.includes(type)) return null;
+
+    const scale = Array.isArray(raw.scale) && raw.scale.length === 2 && raw.scale.every(isFiniteNum)
+      ? [raw.scale[0], raw.scale[1]] : [100, 100];
+    const sides = raw.polySides;
+    const polySides = Number.isInteger(sides) && sides >= Rigidbody.MIN_POLY_SIDES && sides <= 100
+      ? sides : 0;
+
+    return {
+      name,
+      type,
+      _type: Rigidbody["BODY_" + type.toUpperCase()],
+      x: isFiniteNum(raw.x) ? raw.x : 0,
+      y: isFiniteNum(raw.y) ? raw.y : 0,
+      direction: isFiniteNum(raw.direction) ? raw.direction : 90,
+      scale,
+      polySides
+    };
+  }
 
   // Rigidbody Class, made by me
   class Rigidbody {
@@ -609,7 +641,6 @@
           {
             opcode: "isColliding",
             blockType: Scratch.BlockType.BOOLEAN,
-            hideFromPalette: hideBlocks,
             text: Scratch.translate("is [OCT_SHAPE1] touching [OCT_SHAPE2] ?"),
             arguments: {
               OCT_SHAPE1: { shape: Scratch.BlockShape.OCTAGONAL },
@@ -619,7 +650,6 @@
           {
             opcode: "isCollidingPoint",
             blockType: Scratch.BlockType.BOOLEAN,
-            hideFromPalette: hideBlocks,
             text: Scratch.translate("is [OCT_SHAPE] touching x: [x] y: [y] ?"),
             arguments: {
               OCT_SHAPE: { shape: Scratch.BlockShape.OCTAGONAL },
@@ -630,7 +660,6 @@
           {
             opcode: "distance",
             blockType: Scratch.BlockType.REPORTER,
-            hideFromPalette: hideBlocks,
             text: Scratch.translate("distance from [OCT_SHAPE1] to [OCT_SHAPE2]"),
             arguments: {
               OCT_SHAPE1: { shape: Scratch.BlockShape.OCTAGONAL },
@@ -640,7 +669,6 @@
           {
             opcode: "boundsOfBox",
             blockType: Scratch.BlockType.REPORTER,
-            hideFromPalette: hideBlocks,
             text: Scratch.translate("bounding box of [OCT_SHAPE]"),
             arguments: {
               OCT_SHAPE: { shape: Scratch.BlockShape.OCTAGONAL }
@@ -650,7 +678,6 @@
           {
             opcode: "setBodyType",
             blockType: Scratch.BlockType.COMMAND,
-            hideFromPalette: hideBlocks,
             text: Scratch.translate("set body type of [OCT_SHAPE] to [OCT_SHAPES]"),
             arguments: {
               OCT_SHAPE: { shape: Scratch.BlockShape.OCTAGONAL },
@@ -664,7 +691,6 @@
           {
             opcode: "setCircAccuracy",
             blockType: Scratch.BlockType.COMMAND,
-            hideFromPalette: hideBlocks,
             text: Scratch.translate("set sides of polygon body [OCT_SHAPE] to [VALUE]"),
             arguments: {
               OCT_SHAPE: { shape: Scratch.BlockShape.OCTAGONAL },
@@ -675,7 +701,6 @@
           {
             opcode: "setBodyPos",
             blockType: Scratch.BlockType.COMMAND,
-            hideFromPalette: hideBlocks,
             text: Scratch.translate("set position of [OCT_SHAPE] to x: [x] y: [y]"),
             arguments: {
               OCT_SHAPE: { shape: Scratch.BlockShape.OCTAGONAL },
@@ -686,7 +711,6 @@
           {
             opcode: "setBodyDir",
             blockType: Scratch.BlockType.COMMAND,
-            hideFromPalette: hideBlocks,
             text: Scratch.translate("set direction of [OCT_SHAPE] to [ANGLE]"),
             arguments: {
               OCT_SHAPE: { shape: Scratch.BlockShape.OCTAGONAL },
@@ -696,7 +720,6 @@
           {
             opcode: "setBodySize",
             blockType: Scratch.BlockType.COMMAND,
-            hideFromPalette: hideBlocks,
             text: Scratch.translate("set scale of [OCT_SHAPE] to x: [x] y: [y]"),
             arguments: {
               OCT_SHAPE: { shape: Scratch.BlockShape.OCTAGONAL },
@@ -708,7 +731,6 @@
           {
             opcode: "toggleMonitor",
             blockType: Scratch.BlockType.COMMAND,
-            hideFromPalette: hideBlocks,
             text: Scratch.translate("toggle monitor of [OCT_SHAPE] to [TOGGLE]"),
             arguments: {
               OCT_SHAPE: { shape: Scratch.BlockShape.OCTAGONAL },
@@ -719,7 +741,6 @@
             opcode: "bodyTemporary",
             blockType: Scratch.BlockType.REPORTER,
             blockShape: isPM ? Scratch.BlockShape.OCTAGONAL : Scratch.BlockShape.ROUND,
-            hideFromPalette: hideBlocks,
             text: Scratch.translate(
               "temporary [OCT_SHAPES] body at x: [x] y: [y] direction [ANGLE] scale x: [sX] y: [sY]"
             ),
@@ -772,6 +793,8 @@
     createBtn() {
       openModal("Create a Rigidbody:", true, (value, type) => {
         if (!value) return;
+        if (!isValidBodyName(value)) return alert("That name can't be used for a Rigidbody. Please try another one.");
+
         const newBlock = {
           ...defaultBlock,
           opcode: "body" + value,
@@ -788,7 +811,6 @@
         body.type = type;
         allRigidbodies[value] = body;
 
-        hideBlocks = false;
         this.serialize();
         vm.extensionManager.refreshBlocks("SPrigidBody");
       });
@@ -806,7 +828,6 @@
           runtime
         );
 
-        if (Object.keys(allRigidbodies).length === 0) hideBlocks = true;
         this.serialize();
         vm.extensionManager.refreshBlocks("SPrigidBody");
       });
@@ -1002,38 +1023,43 @@
       for (const entry of bodyEntries) {
         entry[1] = this.deconstructBody(entry[1]);
       }
+
       const cleanedBodies = Object.fromEntries(bodyEntries);
-
       if (!isPM) {
-        const cleanedBlocks = blocks.filter((b) => !b.hideFromPalette);
-
-        runtime.extensionStorage["SPrigidBody"] = {
-          blocks: cleanedBlocks, bodies: cleanedBodies
-        };
+        runtime.extensionStorage["SPrigidBody"] = { bodies: cleanedBodies };
       } else {
         return {
-          SPrigidBody: { blocks, bodies: cleanedBodies }
+          SPrigidBody: { bodies: cleanedBodies }
         };
       }
     }
     deserialize(data) {
-      const stored = data.SPrigidBody;
-      if (stored !== undefined) {
-        const bodyEntries = Object.entries(stored.bodies);
-        for (const entry of bodyEntries) {
-          entry[1] = this.constructBodyFromJSON(entry[1]);
+      const stored = data?.SPrigidBody;
+      if (stored === undefined) return;
+
+      const storedBodies = isPlainObject(stored) && isPlainObject(stored.bodies) ? stored.bodies : {};
+      const newBodies = Object.create(null);
+      const newBlocks = [];
+
+      for (const name of Object.keys(storedBodies)) {
+        const clean = sanitizeStoredBody(name, storedBodies[name]);
+        if (!clean) {
+          console.warn("SP Rigidbodies: skipped invalid stored body:", name);
+          continue;
         }
 
-        blocks = stored.blocks;
-        allRigidbodies = Object.fromEntries(bodyEntries);
-
-        if (bodyEntries.length > 0) hideBlocks = false;
-        Object.values(blocks).forEach((b) => this._addBlock(b.opcode));
-
-        if (isPM && isEditor) runtime.on("PROJECT_LOADED", runtime.requestBlocksUpdate);
+        newBodies[name] = this.constructBodyFromJSON(clean);
+        newBlocks.push({ ...defaultBlock, opcode: "body" + name, text: name });
+        this._addBlock("body" + name);
       }
+
+      blocks = newBlocks;
+      allRigidbodies = newBodies;
+
+      if (isPM && isEditor) runtime.on("PROJECT_LOADED", runtime.requestBlocksUpdate);
     }
   }
 
+  RESERVED_OPCODES = new Set(Object.getOwnPropertyNames(SPrigidBody.prototype));
   Scratch.extensions.register(new SPrigidBody());
 })(Scratch);

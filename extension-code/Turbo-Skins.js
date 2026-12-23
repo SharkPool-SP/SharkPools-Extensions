@@ -2,13 +2,14 @@
 // ID: SPturboSkins
 // Description: Quickly Render Sprites with other Images or Costumes
 // By: SharkPool
-// Licence: MIT
+// License: MIT
 // Inspired by Lily's Skins Extension!
 
-// Version V.1.0.02
+// Version V.1.0.03
 
 (function (Scratch) {
   "use strict";
+
   if (!Scratch.extensions.unsandboxed) throw new Error("Turbo Skins must run unsandboxed!");
 
   const menuIconURI =
@@ -20,20 +21,22 @@
   const { SVGSkin, BitmapSkin } = render.exports;
 
   const skinTag = Symbol("SPskin");
-  let allSkins = {};
-  let skinsInUse = {};
+  let allSkins = Object.create(null);
+  let skinsInUse = Object.create(null);
 
   const makeTexture = async (url) => {
     const obj = await Scratch.fetch(url);
     const content = obj.headers.get("Content-Type");
     const text = await obj.text();
-    if (content === "image/svg+xml") return ["override", text];
+    if (content === "image/svg+xml") return ["svg", text];
 
     // eslint-disable-next-line
     const img = new Image();
     img.crossOrigin = "Anonymous";
     img.src = url;
-    img.onerror = (e) => { console.warn("Error loading skin: INVALID IMAGE") };
+    img.onerror = (e) => {
+      console.warn("Error loading skin: INVALID IMAGE")
+    };
     await img.decode();
     return img;
   };
@@ -41,11 +44,12 @@
   const makeSkin = async (type, name, data) => {
     if (type === "url") {
       data = await makeTexture(data);
-      if (data[0] === "override") {
+      if (data[0] === "svg") {
         type = "svg";
         data = data[1];
       }
     }
+
     name = Scratch.Cast.toString(name);
     const existingSkin = allSkins[name];
     if (existingSkin) {
@@ -57,6 +61,7 @@
         return;
       }
     }
+
     const skinId = render._nextSkinId++;
     let skin;
     if (type === "svg") {
@@ -241,10 +246,14 @@
 
     // Helper Funcs
     getTargets() {
-      const items = [{ text: "myself", value: "_myself_" }, { text: "Stage", value: "_stage_" }];
+      const items = [
+        { text: "myself", value: "_myself_" },
+        { text: "Stage", value: "_stage_" }
+      ];
+
       const targets = runtime.targets;
-      for (let index = 1; index < targets.length; index++) {
-        const target = targets[index];
+      for (let i = 1; i < targets.length; i++) {
+        const target = targets[i];
         if (target.isOriginal) items.push({ text: target.getName(), value: target.getName() });
       }
       return items.length > 0 ? items : [""];

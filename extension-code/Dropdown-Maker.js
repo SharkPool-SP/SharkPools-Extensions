@@ -1,15 +1,16 @@
 // Name: Dropdown Maker
 // ID: SP0zMenuMaker
-// Description: Create Custom Dropdowns
+// Description: Create Custom Dropdowns.
 // By: SharkPool
 // By: 0znzw <https://scratch.mit.edu/users/0znzw/>
 // By: CST1229 <https://scratch.mit.edu/users/CST1229/>
 // License: MIT AND LGPLv3
 
-// Version V.1.0.11
+// Version V.1.0.12
 
 (function (Scratch) {
   "use strict";
+
   if (!Scratch.extensions.unsandboxed) throw new Error("Menu Maker needs to run unsandboxed!");
 
   const deleteSVG =
@@ -24,18 +25,55 @@
   const vm = Scratch.vm;
   const runtime = vm.runtime;
   const isPM = Scratch.extensions.isPenguinMod;
-  const TEMP_BLOCK_OPCODE = "SP0zMenuMaker___SP0zMenuMaker_TEMP_BLOCK"; // opcode of the temporary block added to keep the extension in the project
+  const TEMP_BLOCK_OPCODE = "SP0zMenuMaker___SP0zMenuMaker_TEMP_BLOCK"; // TW: opcode of the temporary block added to keep the extension in the project
 
   let extRevmovable = false, extensionInstance; // created when the extension is "registered"
   let menusXML = `<label text="Try creating some menus!" />`;
-  let customMenus = {
-    "new-menu-1": { items: [{ text: "foo", value: "bar" }], acceptReporters: false }
-  };
+  let customMenus = makeDefaultMenus();
+  buildMenusXML();
 
   // Helper Funcs
+  function makeDefaultMenus() {
+    const menus = Object.create(null);
+    menus["new-menu-1"] = {
+      items: [{ text: "foo", value: "bar" }],
+      acceptReporters: false
+    };
+
+    return menus;
+  }
+
   const hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
 
-  const xmlEscape = function (unsafe) {
+  const isPlainObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+
+  function validateMenus(data) {
+    if (!isPlainObject(data)) throw new Error("Menus Must be an Object");
+
+    const result = Object.create(null);
+    for (const key of Object.keys(data)) {
+      const menu = data[key];
+      if (!isPlainObject(menu) || !hasOwn(menu, "items")) throw new Error(`${key} Menu Needs an "items" Key`);
+
+      const items = menu.items;
+      if (!Array.isArray(items)) throw new Error(`"items" key in ${key} Menu Must be an Array`);
+      if (items.length === 0) throw new Error(`"items" key in ${key} Menu Must have at Least 1 Item`);
+
+      const cleanItems = [];
+      for (const item of items) {
+        if (!isPlainObject(item)) throw new Error(`items in "items" key in ${key} Menu Must be Objects`);
+        if (!hasOwn(item, "text") || !hasOwn(item, "value")) throw new Error(`items in "items" key in ${key} Menu Must have "text" and "value"`);
+        if (typeof item.text !== "string" || typeof item.value !== "string") throw new Error(`"item" values in ${key} Menu Must be Strings`);
+        cleanItems.push({ text: item.text, value: item.value });
+      }
+
+      result[key] = { items: cleanItems, acceptReporters: false };
+    }
+
+    return result;
+  }
+
+  function xmlEscape(unsafe) {
     return Scratch.Cast.toString(unsafe).replace(/[<>&'"]/g, c => {
       switch (c) {
         case "<": return "&lt;";
@@ -47,25 +85,38 @@
     });
   };
 
-  function refreshMagic() {
+  function buildMenusXML() {
     menusXML = Object.keys(customMenus).map(menuName => {
       const menuBlock = `SP0zMenuMaker_menu_${xmlEscape(menuName)}`;
       return `<block type="${menuBlock}" id="${menuBlock}"></block>`;
     }).join("") || `<label text="Try creating some menus!" />`;
+  }
 
+  function refreshMagic() {
+    buildMenusXML();
     if (vm.extensionManager._loadedExtensions.has("SP0zMenuMaker")) {
       vm.extensionManager.refreshBlocks("SP0zMenuMaker").then(() => vm.refreshWorkspace());
     }
   }
 
-  function patchDivColor(container, isDark) {
+  let refreshQueued = false;
+  function queueRefresh() {
+    if (refreshQueued) return;
+    refreshQueued = true;
+    setTimeout(() => {
+      refreshQueued = false;
+      refreshMagic();
+    }, 0);
+  }
+
+  function alternateRowColor(container, isDark) {
     for (let i = 0; i < container.childNodes.length; i++) {
       const child = container.childNodes[i];
       child.style.background = i % 2 !== 0 ? `radial-gradient(circle, ${isDark ? "#343434" : "#D9D9D9"} 80%, rgba(0,0,0,0))` : "";
     }
   }
 
-  function patchName(name, array) {
+  function fixInputName(name, array) {
     if (array.indexOf(name) > -1) {
       const appearance = array.filter((v) => v === name).length;
       const lastDash = name.lastIndexOf("-");
@@ -74,8 +125,10 @@
         const lastPart = name.slice(lastDash + 1);
         if (!isNaN(parseInt(lastPart))) newName = name.slice(0, lastDash) + `-${parseInt(lastPart) + appearance}`;
       }
-      return array.indexOf(newName) > -1 ? patchName(newName, array) : newName;
+
+      return array.indexOf(newName) > -1 ? fixInputName(newName, array) : newName;
     }
+
     return name;
   }
 
@@ -141,7 +194,7 @@
       delete customMenus[name];
       namesArray.splice(namesArray.indexOf(name), 1);
       rowDiv.parentNode.removeChild(rowDiv);
-      patchDivColor(contain, isDark);
+      alternateRowColor(contain, isDark);
 
       // Remove Items Container
       const itemCon = document.querySelector(`[class="items"]`);
@@ -152,7 +205,7 @@
     const edit = makeButton(editSVG, "edit");
     rowDiv.appendChild(edit);
     edit.addEventListener("click", () => {
-      patchDivColor(contain, isDark);
+      alternateRowColor(contain, isDark);
       rowDiv.style.background = `radial-gradient(circle, #a3a3a3 80%, rgba(0,0,0,0))`;
       renderItemList(customMenus[name], isDark, name);
     });
@@ -162,7 +215,7 @@
     listItem.addEventListener("change", () => {
       const oldValue = customMenus[name];
       delete customMenus[name];
-      const newName = patchName(listItem.value, namesArray);
+      const newName = fixInputName(listItem.value, namesArray);
       customMenus[newName] = oldValue;
       namesArray[namesArray.indexOf(name)] = newName;
 
@@ -174,7 +227,7 @@
       }, 5);
     });
     listItem.addEventListener("click", () => {
-      patchDivColor(contain, isDark);
+      alternateRowColor(contain, isDark);
       rowDiv.style.background = `radial-gradient(circle, #a3a3a3 80%, rgba(0,0,0,0))`;
       renderItemList(customMenus[name], isDark, name);
     });
@@ -216,11 +269,11 @@
     // Add Button
     const add = makeButton(addSVG, "add");
     add.addEventListener("click", () => {
-      const newN = patchName(`new-menu-${namesArray.length + 1}`, namesArray);
+      const newN = fixInputName(`new-menu-${namesArray.length + 1}`, namesArray);
       customMenus[newN] = { items: [{ text: "foo", value: "bar" }], acceptReporters: false };
       namesArray.push(newN);
       listCon.insertBefore(makeMenuNameRow(newN, namesArray, isDark, listCon), add);
-      patchDivColor(listCon, isDark);
+      alternateRowColor(listCon, isDark);
     });
     listCon.appendChild(add);
 
@@ -298,6 +351,7 @@
           else if (child.childBlocks_) updateMenuColor(child.id, mainWorkspace, true);
         }
       }
+
       return;
     }
     const parent = block.parentBlock_;
@@ -314,19 +368,26 @@
     }
   }
 
+  const attachedWorkspaces = new WeakSet();
   function attachEvents() {
     if (Scratch.gui) Scratch.gui.getBlockly().then(SB => {
       const mainWorkspace = SB.mainWorkspace;
-      if (!mainWorkspace?.rendered) return;
+      if (!mainWorkspace?.rendered || attachedWorkspaces.has(mainWorkspace)) return;
+      attachedWorkspaces.add(mainWorkspace);
+
       const workspaceEvents = (e) => {
         if (e.type == SB.Events.END_DRAG && Object.hasOwn(e, "blockId")) {
           if (mainWorkspace.id === e.workspaceId) updateMenuColor(e.blockId, mainWorkspace, true);
         }
-      }
-      mainWorkspace.addChangeListener(workspaceEvents);
-      const updateAllBlocks = () => {
-        for (const [key, block] of Object.entries(mainWorkspace.blockDB_)) updateMenuColor(block.id, mainWorkspace, false);
       };
+      const updateAllBlocks = () => {
+        const db = mainWorkspace.blockDB_;
+        for (const id in db) {
+          if (db[id].type.startsWith("SP0zMenuMaker_menu")) updateMenuColor(id, mainWorkspace, false);
+        }
+      };
+
+      mainWorkspace.addChangeListener(workspaceEvents);
       vm.on("workspaceUpdate", updateAllBlocks);
       updateAllBlocks();
     });
@@ -352,39 +413,46 @@
       this.refreshCategory = refreshMagic;
       this.getMenus = () => customMenus;
       this.setMenus = (menu, value) => {
-        if (customMenus[menu]) customMenus[menu].items = value;
-        else customMenus[menu] = { items: value, acceptReporters: false };
+        try {
+          customMenus[menu] = validateMenus({ [menu]: { items: value } })[menu];
+        } catch (e) {
+          console.warn("Dropdown Maker: rejected menu from setMenus:", e.message);
+        }
       }
 
-      const self = this; // To avoid slow writes every time a menu is changed
-      const oldToJSON = vm.constructor.prototype.toJSON;
-      vm.constructor.prototype.toJSON = function (...args) {
-        if (extRevmovable) return oldToJSON.apply(this, args);
-        if (!isPM) runtime.extensionStorage.SP0zMenuMaker = self.serialize().SP0zMenuMaker;
+      if (!isPM) {    
+        const self = this; // To avoid slow writes every time a menu is changed
+        const oldToJSON = vm.constructor.prototype.toJSON;
+        vm.constructor.prototype.toJSON = function (...args) {
+          if (extRevmovable) return oldToJSON.apply(this, args);
+          runtime.extensionStorage.SP0zMenuMaker = self.serialize().SP0zMenuMaker;
 
-        // Make the extension stay by adding a dummy block
-        const blocks = runtime.targets[0].blocks;
-        blocks._blocks[TEMP_BLOCK_OPCODE] = {
-          opcode: TEMP_BLOCK_OPCODE, id: TEMP_BLOCK_OPCODE, fields: {},
-          next: null, parent: null, shadow: false, toLevel: true,
-          x: undefined, y: undefined
-        }
-        const jsonStr = oldToJSON.apply(this, args);
-        // Block IDs may have been compressed at this point
-        const tempBlockId = Object.values(blocks._blocks).find(o => o.opcode === TEMP_BLOCK_OPCODE)?.id;
-        if (tempBlockId) delete blocks._blocks[tempBlockId];
-        return jsonStr;
-      };
+          // Make the extension stay by adding a dummy block
+          const blocks = runtime.targets[0].blocks;
+          blocks._blocks[TEMP_BLOCK_OPCODE] = {
+            opcode: TEMP_BLOCK_OPCODE, id: TEMP_BLOCK_OPCODE, fields: {},
+            next: null, parent: null, shadow: false, toLevel: true,
+            x: undefined, y: undefined
+          }
+          const jsonStr = oldToJSON.apply(this, args);
 
-      const oldinstallTargets = vm.installTargets;
-      vm.installTargets = function (...args) {
-        // Remove the dummy block
-        if (args[0] && args[0][0]) {
-          const tempBlockId = Object.values(args[0][0].blocks._blocks).find(o => o.opcode === TEMP_BLOCK_OPCODE)?.id;
-          if (tempBlockId) delete args[0][0].blocks._blocks[tempBlockId];
-        }
-        return oldinstallTargets.apply(this, args);
-      };
+          // Block IDs may have been compressed at this point
+          const tempBlockId = Object.values(blocks._blocks).find(o => o.opcode === TEMP_BLOCK_OPCODE)?.id;
+          if (tempBlockId) delete blocks._blocks[tempBlockId];
+          return jsonStr;
+        };
+
+        const oldinstallTargets = vm.installTargets;
+        vm.installTargets = function (...args) {
+          // Remove the dummy block
+          if (args[0] && args[0][0]) {
+            const tempBlockId = Object.values(args[0][0].blocks._blocks).find(o => o.opcode === TEMP_BLOCK_OPCODE)?.id;
+            if (tempBlockId) delete args[0][0].blocks._blocks[tempBlockId];
+          }
+
+          return oldinstallTargets.apply(this, args);
+        };
+      }
 
       // Load the menus
       this.refreshStorage();
@@ -398,15 +466,12 @@
       });
     }
 
-    refreshStorage() { // TurboWarp support
+    refreshStorage() {
+      // TW: Dont duplicate code, just forward the deserialization to penguinmods' method.
       if (!isPM) this.deserialize(runtime.extensionStorage);
     }
+
     getInfo() {
-      // Used to Load the Menus
-      if (this.needsRefresh) {
-        this.needsRefresh = false;
-        setTimeout(() => refreshMagic(), 0);
-      }
       return {
         id: "SP0zMenuMaker",
         name: "Dropdown Maker",
@@ -438,93 +503,96 @@
           { blockType: Scratch.BlockType.LABEL, text: "My Menus" },
           { blockType: Scratch.BlockType.XML, xml: menusXML }
         ],
-        menus: customMenus,
+        menus: { ...customMenus },
       };
     }
 
-    makeMenu() { initMenuMaker() }
+    makeMenu() {
+      initMenuMaker();
+    }
 
     removeExt() {
-      extRevmovable = true;
       const deleteBlock = (target, blockId) => {
         if (target === vm.editingTarget && Scratch.gui) Scratch.gui.getBlockly().then(SB => SB.getMainWorkspace().getBlockById(blockId)?.dispose(true, false));
         else target.blocks.deleteBlock(blockId);
       };
-      customMenus = {};
+
+      extRevmovable = true;
+      customMenus = Object.create(null);
       menusXML = `<label text="Try creating some menus!" />`;
       for (const target of runtime.targets) {
         for (const block of Object.values(target.blocks._blocks)) {
           if (block.opcode.startsWith("SP0zMenuMaker_")) deleteBlock(target, block.id);
         }
       }
+
       vm.extensionManager.refreshBlocks("SP0zMenuMaker");
       alert("Save and reload the project for the extension to fully be removed.");
     }
 
     importMenus(args) {
+      let menus;
       try {
-        const menus = JSON.parse(args.MENUS);
-        if (typeof menus !== "object" || menus === null || Array.isArray(menus)) return alert("Imported JSON Must be an Object");
-        for (const key in menus) {
-          if (hasOwn(menus, key)) {
-            const innerObject = menus[key];
-            if (!hasOwn(innerObject, "items")) return alert(`${key} Menu Needs an "items" Key`);
-            for (const innerKey in innerObject) {
-              if (hasOwn(innerObject, innerKey) && innerKey !== "items") delete innerObject[innerKey];
-            }
-            menus[key].acceptReporters = false;
-            const items = innerObject.items;
-            if (!Array.isArray(items)) return alert(`"items" key in ${key} Menu Must be an Array`);
-            if (items.length === 0) return alert(`"items" key in ${key} Menu Must have at Least 1 Item`);
-            for (const item of items) {
-              if (typeof item !== "object" || item === null || Array.isArray(item)) return alert(`items in "items" key in ${key} Menu Must be Objects`);
-              const keys = Object.keys(item);
-              if (keys.length !== 2 || !keys.includes("text") || !keys.includes("value")) return alert(`items in "items" key in ${key} Menu Must have 2 keys, "text" and "value"`);
-              if (typeof item.text !== "string" || typeof item.value !== "string") return alert(`"item" values in ${key} Menu Must be Strings`);
-            }
-          }
-        }
-        customMenus = menus;
-        refreshMagic();
+        menus = validateMenus(JSON.parse(args.MENUS));
+      } catch (e) {
+        return alert(e instanceof SyntaxError ? "Couldnt Parse Imported Custom Menu JSON" : e.message);
+      }
 
-        // Remove Menu Blocks that no Longer Exist
-        const menuNames = Object.keys(customMenus);
-        if (Scratch.gui) Scratch.gui.getBlockly().then(SB => {
-          const allBlocks = SB.mainWorkspace.blockDB_;
-          for (const block of Object.values(allBlocks)) {
-            if (block.type.startsWith("SP0zMenuMaker_menu_")) {
-              if (menuNames.indexOf(block.type.replace("SP0zMenuMaker_menu_", "")) === -1) block.dispose();
-            }
-          }
-        });
-        if (typeof scaffolding === "undefined") {
-          for (const target of runtime.targets) {
-            const blockCache = target.blocks;
-            for (const block of Object.values(blockCache._blocks)) {
-              if (
-                block.opcode.startsWith("SP0zMenuMaker_menu_") && 
-                menuNames.indexOf(block.opcode.replace("SP0zMenuMaker_menu_", "")) === -1
-              ) blockCache.deleteBlock(block.id, true);
-            }
+      customMenus = menus;
+      refreshMagic();
+
+      // Remove Menu Blocks that no Longer Exist
+      const menuNames = Object.keys(customMenus);
+      if (Scratch.gui) Scratch.gui.getBlockly().then(SB => {
+        const allBlocks = SB.mainWorkspace.blockDB_;
+        for (const block of Object.values(allBlocks)) {
+          if (block.type.startsWith("SP0zMenuMaker_menu_")) {
+            if (menuNames.indexOf(block.type.replace("SP0zMenuMaker_menu_", "")) === -1) block.dispose();
           }
         }
-      } catch { alert("Couldnt Parse Imported Custom Menu JSON") }
+      });
+
+      if (typeof scaffolding === "undefined") {
+        for (const target of runtime.targets) {
+          const blockCache = target.blocks;
+          for (const block of Object.values(blockCache._blocks)) {
+            if (
+              block.opcode.startsWith("SP0zMenuMaker_menu_") &&
+              menuNames.indexOf(block.opcode.replace("SP0zMenuMaker_menu_", "")) === -1
+            ) blockCache.deleteBlock(block.id, true);
+          }
+        }
+      }
     }
 
-    exportMenus() { return JSON.stringify(customMenus) }
+    exportMenus() {
+      return JSON.stringify(customMenus);
+    }
 
     // PenguinMod + IntermediaryTW Storage
-    serialize() { return { SP0zMenuMaker : { menus : customMenus } } }
+    serialize() {
+      return { SP0zMenuMaker : { menus : customMenus } };
+    }
     deserialize(data) {
-      if (data.SP0zMenuMaker !== undefined) customMenus = data.SP0zMenuMaker.menus;
-      else startListenerWorker();
-      this.needsRefresh = true;
+      const stored = data?.SP0zMenuMaker;
+      if (stored !== undefined) {
+        try {
+          customMenus = validateMenus(stored?.menus);
+        } catch (e) {
+          console.warn("Dropdown Maker: invalid saved menus, using defaults:", e.message);
+          customMenus = makeDefaultMenus();
+        }
+      } else startListenerWorker();
+
+      buildMenusXML();
+      queueRefresh();
     }
   }
+
   Scratch.extensions.register((extensionInstance = new SP0zMenuMaker()));
+  runtime.ext_SP0zMenuMaker = extensionInstance;
   if (isPM && typeof scaffolding === "undefined") {
     refreshMagic();
     startListenerWorker();
   }
-  runtime.ext_SP0zMenuMaker = extensionInstance;
 })(Scratch);

@@ -20,7 +20,6 @@
   const kReceivedData = Symbol("kReceivedData"); // May be defined on a Thread as any Scratch-compatible value
   const kResponseData = Symbol("kResponseData"); // May be defined on a Thread as any Scratch-compatible value
 
-  // TODO: _all_ is not actually a reserved value
   const ALL = "_all_",
     STAGE = "_stage_",
     MYSELF = "_myself_",

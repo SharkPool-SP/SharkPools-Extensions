@@ -2,7 +2,7 @@
 // ID: SPeventsPlus
 // Description: Expansion of the Events Category.
 // By: SharkPool
-// Licence: MIT
+// License: MIT
 
 // Version V.1.0.01
 

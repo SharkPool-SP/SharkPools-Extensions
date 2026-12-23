@@ -4,7 +4,7 @@
 // By: SharkPool
 // License: MIT
 
-// Version V.2.0.14
+// Version V.2.0.15
 
 (function (Scratch) {
   "use strict";
@@ -27,6 +27,7 @@
     "@c": `span style="color: ---"`, "@h": `span style="background-color: ---"`, "@f": `span style="font-family: ---"`,
     "<i": "img", "<a": "audio", "<v": "video",
   };
+
   let commentListenerCtx, twStorageNeedsInit = true, commentStore = {};
 
   // utils
@@ -57,7 +58,10 @@
 
   function txt2md(txt) {
     const mdCache = [];
+    const externalAlerts = [];
+
     let md = "";
+    if (txt.length === 0) txt = "@c#0000009F: */Say Something...*/@c";
     txt = xmlEscape(Scratch.Cast.toString(txt));
     for (let i = 0; i < txt.length; i++) {
       const lett = txt[i];
@@ -72,7 +76,8 @@
             const ind = testString.indexOf(":");
             if (testString.indexOf(code) > -1 && ind) {
               const value = sanitizeCSS(code, testString.substring(0, ind));
-              md += `<${form.replace("---", value)}>`;
+              const safeValue = xmlEscape(value);
+              md += `<${form.replace("---", safeValue)}>`;
               mdCache.push(form);
               i += ind + 1;
             } else {
@@ -83,7 +88,9 @@
             const ind = testString.indexOf(`${form[0]}>`);
             if (ind === -1) md += `&lt;${form[0]}`;
             else {
-              md += `<${form} width="auto" height="auto" ${form !== "img" ? "controls" : ""} crossorigin="Anonymous" src="${testString.substring(0, ind)}">`;
+              const url = testString.substring(0, ind);
+              externalAlerts.push(url);
+              md += `<${form} width="auto" height="auto" ${form !== "img" ? "controls" : ""} crossorigin="Anonymous" src="${url}">`;
               if (form !== "img") md += `</${form}>`;
               i += ind + 2;
             }
@@ -98,6 +105,7 @@
         i++;
       }
     }
+
     if (mdCache.length > 0) {
       const mdConstVals = Object.entries(markdownConsts);
       for (let i = 0; i < mdCache.length; i++) {
@@ -107,23 +115,11 @@
         md = md.substring(0, lastInd) + oldForm + md.substring(lastInd + item.length, md.length); 
       }
     }
-    return md.replace(/\n/g, "<br>");
-  }
 
-  function colorDarken(hex, amt) {
-    const rgb2Hex = ([r, g, b]) => {
-      return ("#" + [r, g, b].map((part) => {
-        const hex = part.toString(16);
-        return hex.length === 1 ? "0" + hex : hex;
-      }).join(""));
+    return {
+      markdown: md.replace(/\n/g, "<br>"),
+      externalAlerts
     };
-    const hex2Rgb = (h) => {
-      h = h.replace("#", "");
-      if (h.length === 3) h = h.split("").map(char => char + char).join("");
-      let bigint = parseInt(h, 16);
-      return [(bigint >> 16) & 255, (bigint >> 8) & 255, bigint & 255];
-    };
-    return rgb2Hex(hex2Rgb(hex).map((part) => Math.round(part * (1 - amt))));
   }
 
   function createInputLabel(id, labelText, includeMargins, optStyles) {
@@ -301,21 +297,24 @@
 
   // Comment Funcs
   async function colorListen(svg, comment) {
+    // ScratchBlocks exists in this context
+    const colorUtil = ScratchBlocks.goog.color;
     const ID = comment.id;
     const values = await createModal("color", commentStore[ID]);
     if (values !== undefined) {
       const color = values.color;
-      const color2 = colorDarken(values.color, 0.2);
-      svg.style.backgroundColor = color;
+      const color2 = colorUtil.rgbArrayToHex(colorUtil.darken(colorUtil.hexToRgb(color), 0.2));
       const svgBar = svg.querySelector("rect.scratchWorkspaceCommentBorder") ?? svg.querySelector("rect.scratchCommentRect");
       const svgText = svg.querySelector("body");
       const textArea = svg.querySelector(".scratchCommentTextarea.scratchCommentText");
+
       if (svgBar) {
         svgBar.style.fill = color;
         svgBar.style.stroke = color2;
       }
       if (svgText) svgText.style.backgroundColor = color;
       if (textArea) textArea.style.backgroundColor = color;
+      svg.style.backgroundColor = color;
       commentStore[ID].color = color;
       commentStore[ID].color2 = color2;
 
@@ -344,6 +343,7 @@
         font: values.font, bold: values.bold, italic: values.italic,
         textAlign: values.alignment, fontSize, txtColor: values.txtColor
       };
+
       if (!isPM) runtime.extensionStorage["SPcomments"] = { storage: commentStore };
       convert2Md(comment, comment.getText());
     }
@@ -418,8 +418,19 @@
     convert2Md(comment, comment.getText());
   }
 
-  function convert2Md(comment, txt) {
+  async function convert2Md(comment, txt) {
     if (!txt && txt !== "") return;
+
+    let { markdown, externalAlerts } = txt2md(txt);
+
+    for (let i = 0; i < externalAlerts.length; i++) {
+      externalAlerts[i] = await Scratch.canEmbed(externalAlerts[i]);
+    }
+    if (externalAlerts.some(a => !a)) {
+      // some embeds were denied...
+      markdown = xmlEscape(txt);
+    }
+
     const txtArea = comment.textarea_;
     if (txtArea.previousSibling) txtArea.previousSibling.remove();
 
@@ -427,7 +438,7 @@
     const mdTxt = document.createElement("div");
     mdSpace.style = txtArea.getAttribute("style").replace(`display: none`, "") + " text-wrap: wrap;";
     mdSpace.appendChild(mdTxt);
-    mdTxt.outerHTML = txt2md(txt);
+    mdTxt.outerHTML = markdown;
     mdSpace.addEventListener("click", (e) => {
       txtArea.style.display = "";
       txtArea.focus();
@@ -437,11 +448,13 @@
 
     txtArea.insertAdjacentElement("beforebegin", mdSpace);
     txtArea.style.display = "none";
-    txtArea.addEventListener("blur", (e) => {
+    txtArea.removeEventListener("blur", txtArea._oldBlurListenerSP);
+    txtArea._oldBlurListenerSP = function (e) {
       txtArea.style.display = "none";
       convert2Md(comment, txt);
       e.stopPropagation();
-    });
+    };
+    txtArea.addEventListener("blur", txtArea._oldBlurListenerSP);
   }
 
   function updateAllComments(SB) {
@@ -475,6 +488,7 @@
       if (storage !== undefined) commentStore = storage.storage;
       twStorageNeedsInit = false;
     }
+
     const comments = mainWorkspace.commentDB_;
     if (mainWorkspace.id === event.workspaceId) {
       const comment = comments[event.commentId];

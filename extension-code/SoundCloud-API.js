@@ -4,10 +4,11 @@
 // By: SharkPool
 // License: MIT
 
-// Version V.1.1.03
+// Version V.1.1.04
 
 (function (Scratch) {
   "use strict";
+
   if (!Scratch.extensions.unsandboxed) throw new Error("SoundCloud API must be run unsandboxed");
 
   const menuIconURI =
@@ -265,20 +266,18 @@
       const cached = getCache(cacheKey);
       if (cached) return cached;
 
-      if (await Scratch.canFetch(url)) {
-        // try each proxy in the array, falling back to the next one if it fails
-        for (const proxy of proxies) {
-          try {
-            // eslint-disable-next-line
-            const response = await fetch(proxy + encodeURIComponent(url));
-            if (!response.ok) continue;
+      // try each proxy in the array, falling back to the next one if it fails
+      for (const proxy of proxies) {
+        try {
+          // eslint-disable-next-line
+          const response = await Scratch.fetch(proxy + encodeURIComponent(url));
+          if (!response.ok) continue;
 
-            const json = await response.json();
-            if (cacheKey) setCache(cacheKey, json);
-            return json;
-          } catch(e) {
-            console.warn("SoundCloud Error: " + e);
-          }
+          const json = await response.json();
+          if (cacheKey) setCache(cacheKey, json);
+          return json;
+        } catch(e) {
+          console.warn("SoundCloud Error: " + e);
         }
       }
 

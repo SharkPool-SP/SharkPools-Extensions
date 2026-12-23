@@ -1,10 +1,10 @@
 // Name: QR Codes
 // ID: SPqrCodes
-// Description: Create and Read QR Codes
+// Description: Create and Read QR Codes.
 // By: SharkPool
-// Licence: MIT AND Apache 2.0
+// License: MIT AND Apache 2.0
 
-// Version 2.0.1
+// Version 2.0.11
 
 (function (Scratch) {
   "use strict";
@@ -95,10 +95,14 @@
       const sz = Math.max(10, Math.min(Scratch.Cast.toNumber(args.SIZE), 1000));
       try {
         const qrcode = new QRCode(document.createElement("img"), {
-          text: args.DATA, width: sz, height: sz,
-          colorDark: qrColors[0], colorLight: qrColors[1],
+          text: args.DATA,
+          width: sz,
+          height: sz,
+          colorDark: qrColors[0],
+          colorLight: qrColors[1],
           correctLevel: QRCode.CorrectLevel.H,
         });
+
         return qrcode._oDrawing._oContext.canvas.toDataURL("image/png");
       } catch (e) {
         console.warn(e);
@@ -111,6 +115,8 @@
     }
 
     async readURL(args) {
+      if (!await Scratch.canFetch(args.URL)) return "";
+
       return new Promise((resolve) => {
         const image = new Image();
         image.crossOrigin = "Anonymous";
@@ -136,8 +142,8 @@
     }
 
     /* Deprecation Marker */
-    setExport() { return }
-    returnAs() { return }
+    setExport() {}
+    returnAs() {}
     /* Marker End */
   }
 

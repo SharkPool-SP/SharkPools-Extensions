@@ -2,16 +2,19 @@
 // ID: SPanimations
 // Description: Play Animations for your Sprites
 // By: SharkPool
-// Licence: MIT
-// Version V.2.0.14
+// License: MIT
+
+// Version V.2.0.2
 
 (function (Scratch) {
   "use strict";
   if (!Scratch.extensions.unsandboxed) throw new Error("Animations must run unsandboxed");
 
+  const Cast = Scratch.Cast;
   const vm = Scratch.vm;
   const runtime = vm.runtime;
   const render = vm.renderer;
+
   const specialID = `SPspecialID${Math.random()}`;
   const playTypes = {
     "normally": 1,
@@ -20,7 +23,7 @@
     "looped reversed": 4
   };
 
-  let allAnimations = {};
+  let allAnimations = Object.create(null);
 
   const menuIconURI =
 "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjcuNTEiIGhlaWdodD0iMTI3LjUxIiB2aWV3Qm94PSIwIDAgMTI3LjUxIDEyNy41MSI+PHBhdGggZD0iTTAgNjMuNzU1QzAgMjguNTQ1IDI4LjU0NCAwIDYzLjc1NSAwczYzLjc1NSAyOC41NDQgNjMuNzU1IDYzLjc1NS0yOC41NDQgNjMuNzU1LTYzLjc1NSA2My43NTVTMCA5OC45NjYgMCA2My43NTUiIGZpbGw9IiM0NDQiLz48cGF0aCBkPSJNNS44NzUgNjMuNzU1YzAtMzEuOTY3IDI1LjkxMy01Ny44OCA1Ny44OC01Ny44OHM1Ny44OCAyNS45MTMgNTcuODggNTcuODgtMjUuOTEzIDU3Ljg4LTU3Ljg4IDU3Ljg4LTU3Ljg4LTI1LjkxMy01Ny44OC01Ny44OCIgZmlsbD0iIzdhN2E3YSIvPjxwYXRoIGQ9Ik0yMy42OTUgOTAuNTNjLTUuNjEzLTguMTI1LTMuNTc2LTE5LjI2MiA0LjU0OC0yNC44NzVzMTkuMjYyLTMuNTc2IDI0Ljg3NSA0LjU0OSAzLjU3NiAxOS4yNjEtNC41NDkgMjQuODc0LTE5LjI2MSAzLjU3Ni0yNC44NzQtNC41NDh6IiBmaWxsPSIjODk4OTg5IiBzdHJva2U9IiM3YTdhN2EiIHN0cm9rZS13aWR0aD0iMi41Ii8+PHBhdGggZD0iTTI4LjExIDgwLjM0NGMtNi4zMy05LjE2NC00LjAzNC0yMS43MjUgNS4xMy0yOC4wNTZzMjEuNzI1LTQuMDMzIDI4LjA1NiA1LjEzIDQuMDMzIDIxLjcyNS01LjEzIDI4LjA1Ni0yMS43MjUgNC4wMzQtMjguMDU2LTUuMTN6IiBmaWxsPSIjOWQ5ZDlkIiBzdHJva2U9IiM3YTdhN2EiIHN0cm9rZS13aWR0aD0iMi41Ii8+PHBhdGggZD0iTTM2LjE0NSA3My4zMjhjLTcuNDE2LTEwLjczNi00LjcyNS0yNS40NSA2LjAxLTMyLjg2NnMyNS40NS00LjcyNiAzMi44NjYgNi4wMWM3LjQxNiAxMC43MzUgNC43MjUgMjUuNDUtNi4wMSAzMi44NjVzLTI1LjQ1IDQuNzI2LTMyLjg2Ni02LjAxeiIgZmlsbD0iI2FlYWVhZSIgc3Ryb2tlPSIjN2E3YTdhIiBzdHJva2Utd2lkdGg9IjIuNSIvPjxwYXRoIGQ9Ik00Ny4zMTEgNjkuNTMxYy04LjAzNC0xMS42My01LjEyLTI3LjU3IDYuNTEtMzUuNjA1czI3LjU3LTUuMTE5IDM1LjYwNSA2LjUxYzguMDM0IDExLjYzIDUuMTIgMjcuNTcxLTYuNTEgMzUuNjA1LTExLjYzIDguMDM1LTI3LjU3MSA1LjEyLTM1LjYwNS02LjUxeiIgZmlsbD0iI2JhYmFiYSIgc3Ryb2tlPSIjN2E3YTdhIiBzdHJva2Utd2lkdGg9IjIuNSIvPjxwYXRoIGQ9Ik01NS43MTggNzMuMzc1Yy04LjgyOS0xMi43OC01LjYyNi0zMC4yOTggNy4xNTQtMzkuMTI2IDEyLjc4LTguODI5IDMwLjI5OC01LjYyNiAzOS4xMjYgNy4xNTQgOC44MjkgMTIuNzggNS42MjYgMzAuMjk3LTcuMTU0IDM5LjEyNnMtMzAuMjk3IDUuNjI2LTM5LjEyNi03LjE1NCIgZmlsbD0iI2ZmZiIvPjwvc3ZnPg==";
@@ -51,11 +54,13 @@
       });
       runtime.on("AFTER_EXECUTE", () => {
         if (runtime.ioDevices.clock._paused) return;
+
         doForEachAnimation((anim) => {
           if (anim.playing) {
             const isReverse = anim.playType === 2 || anim.playType === 4;
             const deltaFixed = runtime.currentStepTime * (120 / 1000);
             anim.timer += 0.01 * deltaFixed;
+
             if (anim.timer > anim.buffer) {
               anim.buffer += 1 / anim.fps;
               if (isReverse) anim.currentFrame--;
@@ -74,6 +79,7 @@
                 else console.warn(`Animations -- Invalid Costume (${thisFrame})`);
               }
             }
+
             // complete any unfinished keyframes
             anim.keyBuffers.forEach((key) => this.keyframeUpdate(key, anim, false));
 
@@ -100,7 +106,6 @@
 
       runtime.on("PROJECT_STOP_ALL", cleanupAnimations);
       runtime.on("TARGETS_UPDATE", cleanupAnimations);
-
     }
     getInfo() {
       return {
@@ -383,6 +388,7 @@
         });
         return animSearch;
       }
+
       const target = util.target;
       let anim = allAnimations[target.id]?.[name];
       if (anim) return anim;
@@ -397,6 +403,7 @@
           return cloneCopy;
         }
       }
+
       return this.createAnimation({ NAME: name, SECRET: true }, util);
     }
 
@@ -413,6 +420,7 @@
       const elapsedTime = Date.now() - data.startStamp;
       const progress = Math.min(elapsedTime / (anim.fps * 20), 1);
       let delta1, delta2;
+
       switch (type) {
         case "pos":
           delta1 = x2 - x1;
@@ -435,6 +443,7 @@
           ]);
           break;
       }
+
       if (progress === 1) {
         delete data.startStamp;
         anim.keyBuffers.splice(anim.keyBuffers.indexOf(data), 1);
@@ -443,9 +452,10 @@
 
     // Block Funcs
     createAnimation(args, util) {
-      const name = Scratch.Cast.toString(args.NAME);
+      const name = Cast.toString(args.NAME);
       const id = util.target.id;
       if (allAnimations[id] === undefined) allAnimations[id] = {};
+
       const obj = {
         name, buffer: 0, timer: 0,
         playing: false, playType: 0,
@@ -454,55 +464,58 @@
         keyBuffers: [],
         currentFrame: -1, normalCurrentFrame: 0
       };
+
       allAnimations[id][name] = obj;
       if (args.SECRET) return obj;
     }
 
     removeAnimation(args, util) {
-      const name = Scratch.Cast.toString(args.NAME);
+      const name = Cast.toString(args.NAME);
       if (this.isExists(args, util)) delete allAnimations[util.target.id][name];
     }
 
-    removeAll() { allAnimations = {} }
+    removeAll() {
+      allAnimations = Object.create(null);
+    }
 
     isExists(args, util) {
-      return Scratch.Cast.toBoolean(this.getAnim(args.NAME, "", true));
+      return Cast.toBoolean(this.getAnim(args.NAME, "", true));
     }
 
     addFrame(args, util) {
       const anim = this.getAnim(args.NAME, util);
-      anim.frames.push(Scratch.Cast.toString(args.COSTUME));
+      anim.frames.push(Cast.toString(args.COSTUME));
     }
 
     removeFrame(args, util) {
       const anim = this.getAnim(args.NAME, util);
-      const ind = anim.frames.indexOf(Scratch.Cast.toString(args.COSTUME));
+      const ind = anim.frames.indexOf(Cast.toString(args.COSTUME));
       if (ind > -1) anim.frames.splice(ind, 1);
     }
 
     addAllFrames(args, util) {
       const costumes = util.target.getCostumes();
-      const start = Math.min(costumes.length, Math.max(1, Math.round(Scratch.Cast.toNumber(args.COS1))));
-      const end = Math.min(costumes.length, Math.max(start, Math.round(Scratch.Cast.toNumber(args.COS2))));
+      const start = Math.min(costumes.length, Math.max(1, Math.round(Cast.toNumber(args.COS1))));
+      const end = Math.min(costumes.length, Math.max(start, Math.round(Cast.toNumber(args.COS2))));
       const anim = this.getAnim(args.NAME, util);
       for (let i = start - 1; i < end; i++) anim.frames.push(costumes[i].name);
     }
 
     removeAllFrames(args, util) {
       const costumes = util.target.getCostumes();
-      const start = Math.min(costumes.length, Math.max(1, Math.round(Scratch.Cast.toNumber(args.COS1))));
-      const end = Math.min(costumes.length, Math.max(start, Math.round(Scratch.Cast.toNumber(args.COS2))));
+      const start = Math.min(costumes.length, Math.max(1, Math.round(Cast.toNumber(args.COS1))));
+      const end = Math.min(costumes.length, Math.max(start, Math.round(Cast.toNumber(args.COS2))));
       const anim = this.getAnim(args.NAME, util);
       anim.frames.splice(start - 1, end - (start - 1));
     }
 
     addPause(args, util) {
-      const id = `${specialID}pause-${Scratch.Cast.toString(args.ID)}`;
+      const id = `${specialID}pause-${Cast.toString(args.ID)}`;
       const anim = this.getAnim(args.NAME, util);
       anim.frames.push(id);
       anim.specialFrames[id] = {
         type: "pause",
-        secs: Scratch.Cast.toNumber(args.SECOND)
+        secs: Cast.toNumber(args.SECOND)
       };
     }
 
@@ -525,24 +538,25 @@
 
     frameName(args) {
       const anim = this.getAnim(args.NAME, "", true);
-      const ind = Scratch.Cast.toNumber(args.FRAME) - 1;
+      const ind = Cast.toNumber(args.FRAME) - 1;
       return anim ? anim.frames[ind].replace(specialID, "") ?? "" : "";
     }
 
     allAnimationsX(args) {
       let array = [];
-      if (args.TYPE === "existing") doForEachAnimation((anim) => { array.push(anim.name) });
+      if (args.TYPE === "existing") doForEachAnimation((anim) => array.push(anim.name));
       else {
         doForEachAnimation((anim) => {
           if (anim.playing) array.push(anim.name);
         });
       }
+
       return JSON.stringify(array);
     }
 
     setFPS(args, util) {
       const anim = this.getAnim(args.NAME, util);
-      anim.fps = Scratch.Cast.toNumber(args.FPS);
+      anim.fps = Cast.toNumber(args.FPS);
     }
 
     playBack(args, util) {
@@ -586,54 +600,54 @@
     }
 
     addPosition(args, util) {
-      const id = `${specialID}pos-${Scratch.Cast.toString(args.ID)}`;
+      const id = `${specialID}pos-${Cast.toString(args.ID)}`;
       const anim = this.getAnim(args.NAME, util);
       anim.frames.push(id);
       anim.specialFrames[id] = {
         type: "pos",
-        x1: Scratch.Cast.toNumber(args.x), x2: Scratch.Cast.toNumber(args.x2),
-        y1: Scratch.Cast.toNumber(args.y), y2: Scratch.Cast.toNumber(args.y2)
+        x1: Cast.toNumber(args.x), x2: Cast.toNumber(args.x2),
+        y1: Cast.toNumber(args.y), y2: Cast.toNumber(args.y2)
       };
     }
 
     addDirection(args, util) {
-      const id = `${specialID}dir-${Scratch.Cast.toString(args.ID)}`;
+      const id = `${specialID}dir-${Cast.toString(args.ID)}`;
       const anim = this.getAnim(args.NAME, util);
       anim.frames.push(id);
       anim.specialFrames[id] = {
         type: "dir",
-        start: Scratch.Cast.toNumber(args.DIR1),
-        end: Scratch.Cast.toNumber(args.DIR2)
+        start: Cast.toNumber(args.DIR1),
+        end: Cast.toNumber(args.DIR2)
       };
     }
 
     addScale(args, util) {
-      const id = `${specialID}size-${Scratch.Cast.toString(args.ID)}`;
+      const id = `${specialID}size-${Cast.toString(args.ID)}`;
       const anim = this.getAnim(args.NAME, util);
       anim.frames.push(id);
       anim.specialFrames[id] = {
         type: "size",
-        start: Scratch.Cast.toNumber(args.scale),
-        end: Scratch.Cast.toNumber(args.scale2)
+        start: Cast.toNumber(args.scale),
+        end: Cast.toNumber(args.scale2)
       };
     }
 
     addStretch(args, util) {
-      const id = `${specialID}stretch-${Scratch.Cast.toString(args.ID)}`;
+      const id = `${specialID}stretch-${Cast.toString(args.ID)}`;
       const anim = this.getAnim(args.NAME, util);
       anim.frames.push(id);
       anim.specialFrames[id] = {
         type: "stretch",
-        x1: Scratch.Cast.toNumber(args.x), x2: Scratch.Cast.toNumber(args.x2),
-        y1: Scratch.Cast.toNumber(args.y), y2: Scratch.Cast.toNumber(args.y2)
+        x1: Cast.toNumber(args.x), x2: Cast.toNumber(args.x2),
+        y1: Cast.toNumber(args.y), y2: Cast.toNumber(args.y2)
       };
     }
 
     deleteKeyframe(args, util) {
-      const id = Scratch.Cast.toString(args.ID);
+      const id = Cast.toString(args.ID);
       const anim = this.getAnim(args.NAME, util);
-      const specialFrames = anim.frames.filter((frame) => { return frame.startsWith(specialID) });
-      const frame = specialFrames.find((frame) => { return frame.endsWith(id) });
+      const specialFrames = anim.frames.filter((frame) => frame.startsWith(specialID));
+      const frame = specialFrames.find((frame) => frame.endsWith(id));
       if (frame !== undefined) {
         anim.frames.splice(anim.frames.indexOf(frame), 1);
         delete anim.specialFrames[frame];

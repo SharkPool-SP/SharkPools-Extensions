@@ -21,8 +21,12 @@
 
   class SPmessages {
     constructor() {
-      runtime.on("PROJECT_START", () => { messageBank = Object.create(null) });
-      runtime.on("PROJECT_STOP_ALL", () => { messageBank = Object.create(null) });
+      runtime.on("PROJECT_START", () => {
+        messageBank = Object.create(null);
+      });
+      runtime.on("PROJECT_STOP_ALL", () => {
+        messageBank = Object.create(null);
+      });
       runtime.on("AFTER_EXECUTE", () => {
         // clear finished broadcasts
         const msgData = Object.values(messageBank);
@@ -182,11 +186,14 @@
     }
 
     // Helper Funcs
-    WARN() { alert("This Extension is NOT Compatible with the Vanilla Broadcast Blocks") }
+    WARN() {
+      alert("This Extension is NOT Compatible with the Vanilla Broadcast Blocks");
+    }
 
     sendMessage(opcode, msg, data, sender) {
       const oldThreads = messageBank[msg];
       let newThreads = oldThreads !== undefined ? oldThreads.threads : [];
+
       runtime.allScriptsByOpcodeDo(opcode, (script, target) => {
         const topBlockId = script.blockId;
         const thread = runtime._pushThread(script.blockId, target);
@@ -197,6 +204,7 @@
         sendTime : Math.round(Date.now() / 100), force : false,
         threads : newThreads, receivers : [], data, sender
       };
+
       return newThreads;
     }
 
@@ -248,7 +256,7 @@
           else util.yield();
         }
       }
-      console.log(messageBank);
+
       return response ? response : "";
     }
 
@@ -256,11 +264,13 @@
       const data = util.thread.SPadvMsg;
       const msg = Scratch.Cast.toString(args.MSG);
       if (data === undefined) return false;
+
       const con = msg === data.msg;
       if (con) {
         util.thread.SPadvMsg.pass = true;
         messageBank[msg].receivers.push(`${util.target.getName()}${util.target.isOriginal ? "" : " (Clone)"}`);
       }
+
       return con;
     }
 
@@ -268,11 +278,13 @@
       const data = util.thread.SPadvMsg;
       const msg = Scratch.Cast.toString(args.MSG);
       if (data === undefined) return false;
+
       const con = msg === data.msg && Scratch.Cast.toString(args.DATA) === data.data;
       if (con) {
         util.thread.SPadvMsg.pass = true;
         messageBank[msg].receivers.push(`${util.target.getName()}${util.target.isOriginal ? "" : " (Clone)"}`);
       }
+
       return con;
     }
 
@@ -282,6 +294,7 @@
         if (args.TYPE === "received") return msgData.sendTime === Math.round(Date.now() / 100);
         else return msgData.threads.some((thread) => runtime.isActiveThread(thread));
       }
+
       return false;
     }
 
@@ -291,6 +304,7 @@
         if (args.TYPE === "received") return msgData.sendTime === Math.round(Date.now() / 100);
         else return msgData.threads.some((thread) => runtime.isActiveThread(thread));
       }
+
       return false;
     }
 
@@ -305,22 +319,26 @@
       util.thread.stopThisScript();
     }
 
-    receivedData(args) { return messageBank[args.MSG] ? messageBank[args.MSG].data : "" }
+    receivedData(args) {
+      return messageBank[args.MSG] ? messageBank[args.MSG].data : "";
+    }
 
     getRecievers(args) {
       if (args.TYPE === "receivers") return messageBank[args.MSG] ? JSON.stringify(messageBank[args.MSG].receivers) : "[]";
       else return messageBank[args.MSG] ? messageBank[args.MSG].sender : "";
     }
 
-    allowSender(args) { messageBank[args.MSG].force = true }
+    allowSender(args) {
+      messageBank[args.MSG].force = true;
+    }
 
     /* Deprecation Marker */
     broadcast1(args) { this.broadcastMsg({ ...args, DATA : "", WAIT : "continue" }) }
     broadcastData1(args) { this.broadcastMsg({ ...args, DATA : "", WAIT : "wait" }) }
     broadcast2(args) { this.broadcastMsg({ ...args, WAIT : "continue" }) }
     broadcastData2(args) { this.broadcastMsg({ ...args, WAIT : "wait" }) }
-    deleteMessage(args) { return }
-    deleteAll() { messageBank = {} }
+    deleteMessage() {}
+    deleteAll() { messageBank = Object.create(null) }
     /* Marker End */
   }
 

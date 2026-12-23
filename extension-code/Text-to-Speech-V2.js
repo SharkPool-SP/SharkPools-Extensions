@@ -3,7 +3,7 @@
 // Description: Generate speech from text.
 // By: SharkPool
 // Commissioned by: @JoshKnowsMath
-// Licence: MIT
+// License: MIT
 
 // Version V.1.0.04
 

@@ -2,7 +2,7 @@
 // ID: SPscenes
 // Description: Create and Load Scenes in your Project!
 // By: SharkPool
-// Licence: MIT
+// License: MIT
 
 // Version V.1.0.06
 
