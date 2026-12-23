@@ -14,7 +14,6 @@ _tagLoopNeedsInit (boolean)
 
 /* Storage */
 function getCleanStorage() {
-  localStorage.removeItem("extensions.turbowarp.org/local-storage:SP.extension.gal.DATA"); // remnant of the past
   let store = {};
   try {
     store = JSON.parse(localStorage.getItem("SPgalleryInfo"));
