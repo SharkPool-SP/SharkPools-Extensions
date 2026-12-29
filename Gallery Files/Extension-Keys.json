@@ -40,7 +40,7 @@
       "date": "Last Updated: 04/05/2024"
     },
     "Tune-Shark-V3": {
-      "desc": "Advanced Audio Engine with complex Sound Control, Audio Effects and more",
+      "desc": "Advanced Audio Engine with complex sound control, Audio Effects and more",
       "creator": "SharkPool",
       "url": "Tune-Shark-V3.js",
       "banner": "Tune-Shark-V3.svg",
@@ -49,7 +49,7 @@
         "Sound",
         "Category Expansion"
       ],
-      "date": "Last Updated: 12/22/2026"
+      "date": "Last Updated: 12/28/2026"
     },
     "Tune-Shark": {
       "desc": "Outdated Sound Engine for playing sounds. Please use Tune Shark V3",
